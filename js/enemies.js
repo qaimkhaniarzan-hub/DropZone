@@ -52,6 +52,7 @@ export function createEnemies(ctx){
     else if(e.role==="chase")vd=clamp(P.speed+10,20,44);
     else if(e.role==="block"||e.role==="tank"){e.hold=true;vd=0}
     else if(e.role==="retreat"){tx=t.x+(t.x-P.x);tz=t.z+(t.z-P.z);vd=30}
+    if((e.role==="rammer"||e.role==="gunner"||e.role==="chase")&&dist>70)vd=Math.max(vd,clamp(P.speed+10+(dist-70)*.12,24,52));   // rubber-band: always closing
     // whisker obstacle avoidance
     let avoid=0;for(const a of[-.45,0,.45]){const ca=Math.cos(a),sa=Math.sin(a),f=F.f,l=F.l,dir={x:f.x*ca+l.x*sa,y:0,z:f.z*ca+l.z*sa},len=8+Math.abs(fs)*.8;
       const hit=world.castRay(new RAPIER.Ray({x:t.x,y:t.y+.3,z:t.z},dir),len,true,undefined,undefined,s.col,s.body);
@@ -75,7 +76,8 @@ export function createEnemies(ctx){
       if(e.pv.y<-9&&v.y>-3){e.hp-=(-e.pv.y-9)*5}}}
   // ---------- per-frame (logic, weapons, visuals) ----------
   const tp=new THREE.Vector3();
-  En.update=(dt,P,active)=>{const E=En.E;
+  En.update=(dt,P,active)=>{const E=En.E;En.warn=0;
+    playerBullets(dt);
     for(let i=E.length-1;i>=0;i--){const e=E[i],s=e.sim,t=s.body.translation(),F=s.frame(),v=s.body.linvel();e.m.position.set(t.x,t.y,t.z);const q=F.q;e.m.quaternion.set(q.x,q.y,q.z,q.w);
       for(let k=0;k<4;k++){const w=e.m.userData.wheels[k];w.pv.rotation.x=-s.spinAngle[k];if(w.front)w.pv.rotation.y=s.steerAng[k];w.pv.position.y=w.y0+(s.L0-s.len[k])}
       FX.wheelDust(s,dt);
@@ -96,19 +98,32 @@ export function createEnemies(ctx){
         const want=Math.atan2(-(P.x-t.x),-(P.z-t.z)),body=Math.atan2(-F.f.x,-F.f.z);
         if(e.tele<=0){e.tu=angLerp(e.tu,want,Math.min(1,dt*.7));if(e.cd<=0){e.tele=1.5;e.cd=4+rnd(0,1.5)}}
         tu.rotation.y=e.tu-body;mz.getWorldPosition(tp);
-        if(e.tele>0){e.tele-=dt;const lead=dist/115;if(e.tele>.35||!e.locked)e.locked=new THREE.Vector3(P.x+P.vx*lead*.9,P.y,P.z+P.vz*lead*.9);aimLaser(laser(i),tp,e.locked,true,e.tele);if(e.tele<=0){aimLaser(laser(i),tp,e.locked,false,0);shell(tp.clone(),e.locked,{x:0,z:0});}}
+        if(e.tele>0){e.tele-=dt;En.warn=Math.max(En.warn,e.tele<.35?2:1);const lead=dist/115;if(e.tele>.35||!e.locked)e.locked=new THREE.Vector3(P.x+P.vx*lead*.9,P.y,P.z+P.vz*lead*.9);aimLaser(laser(i),tp,e.locked,true,e.tele);if(e.tele<=0){aimLaser(laser(i),tp,e.locked,false,0);shell(tp.clone(),e.locked,{x:0,z:0});}}
         else aimLaser(laser(i),tp,tp,false,0)}
       if(e.role==="convoy"&&e.type==="truck"&&!e.deployed&&dist<130){e.deployed=true;e.deployT=0}
       if(e.deployed&&e.deployT!==undefined){e.deployT+=dt;const r=e.m.userData.ramp;if(r)r.rotation.x=lerp(r.rotation.x,.25,dt*2);
         if(!e.spawned&&e.deployT>1.4){e.spawned=true;const yaw=Math.atan2(-F.f.x,-F.f.z);for(let k=0;k<2;k++){const bx=t.x+F.f.x*-6+F.l.x*(k?1.2:-1.2),bz=t.z+F.f.z*-6+F.l.z*(k?1.2:-1.2);const b=En.spawn("buggy",bx,bz,yaw+Math.PI,"gunner");b.sim.body.setLinvel({x:v.x,y:0,z:v.z},true)}ctx.say&&ctx.say("HANDLER: The truck's deploying buggies behind you!")}}
       if(e.hitFlash>0)e.hitFlash-=dt}
     // sentries
+    // 1) red laser tracks you  2) it LOCKS (turret freezes, laser pulses fast)  3) burst goes to the locked point - so you can dodge it:
+    //    sidestep (Q/E), brake / change speed or direction after the lock, or break line of sight behind walls / ridges.
     for(let i=En.T.length-1;i>=0;i--){const s=En.T[i];if(!s.alive)continue;const dx=P.x-s.x,dz=P.z-s.z,d=Math.hypot(dx,dz);const lk=laser(20+i);
-      if(!active||d>170){aimLaser(lk,tp,tp,false,0);continue}
-      s.yaw=angLerp(s.yaw,Math.atan2(-dx,-dz),Math.min(1,dt*(s.state===1?.4:1.6)));s.tu.rotation.y=s.yaw;tp.set(s.x-Math.sin(s.yaw)*1.8,s.y,s.z-Math.cos(s.yaw)*1.8);
-      s.cd-=dt;if(s.state===0&&s.cd<=0){s.state=1;s.t=1;}
-      if(s.state===1){s.t-=dt;_q.set(P.x,P.y+.6,P.z);aimLaser(lk,tp,_q,true,s.t);if(s.t<=0){s.state=2;s.burst=9;s.bt=0;aimLaser(lk,tp,_q,false,0)}}
-      if(s.state===2){s.bt-=dt;if(s.bt<=0){s.bt=.08;s.burst--;fire(tp,{x:P.x,y:P.y+.5,z:P.z},{x:P.vx,z:P.vz},190,3.5,.03);if(s.burst<=0){s.state=0;s.cd=2.2+rnd(0,1.5)}}}}
+      if(!active||d>170){aimLaser(lk,tp,tp,false,0);s.state=0;continue}
+      const mz=_p.set(s.x-Math.sin(s.yaw)*1.8,s.y,s.z-Math.cos(s.yaw)*1.8);
+      const tx=s.state>=1&&s.locked?s.lock.x:P.x,tz=s.state>=1&&s.locked?s.lock.z:P.z;
+      s.yaw=angLerp(s.yaw,Math.atan2(-(tx-s.x),-(tz-s.z)),Math.min(1,dt*(s.locked?3:s.state===1?1.2:1.6)));s.tu.rotation.y=s.yaw;tp.copy(mz);
+      // line of sight (walls, buildings, ridges block it)
+      _r.set(P.x-tp.x,P.y+.6-tp.y,P.z-tp.z);const L=_r.length();_r.divideScalar(L||1);
+      const rh=world.castRay(new RAPIER.Ray({x:tp.x,y:tp.y,z:tp.z},{x:_r.x,y:_r.y,z:_r.z}),L,true,undefined,undefined,undefined,ctx.playerBody);
+      const los=!(rh&&rh.timeOfImpact>2&&rh.timeOfImpact<L-3);
+      if(s.state===0){s.cd-=dt;aimLaser(lk,tp,tp,false,0);if(s.cd<=0&&los){s.state=1;s.t=1.3;s.locked=false}}
+      else if(s.state===1){
+        if(!los&&!s.locked){s.state=0;s.cd=.9;aimLaser(lk,tp,tp,false,0);continue}                // you ducked behind cover: it gives up
+        s.t-=dt;En.warn=Math.max(En.warn,s.locked?2:1);
+        if(!s.locked&&s.t<=.55){s.locked=true;const tt=L/190;s.lock=new THREE.Vector3(P.x+P.vx*tt,P.y+.6,P.z+P.vz*tt)}   // lock = where you WILL be if you keep doing what you're doing
+        _q.copy(s.locked?s.lock:_q.set(P.x,P.y+.6,P.z));aimLaser(lk,tp,_q,true,s.locked?s.t*3:s.t);
+        if(s.t<=0){s.state=2;s.burst=9;s.bt=0;aimLaser(lk,tp,_q,false,0)}}
+      else if(s.state===2){En.warn=Math.max(En.warn,2);s.bt-=dt;if(s.bt<=0){s.bt=.08;s.burst--;fire(tp,s.lock,{x:0,z:0},190,3.5,.022);if(s.burst<=0){s.state=0;s.locked=false;s.cd=2.4+rnd(0,1.6)}}}}
     // bullets (swept hit test against the player)
     for(let i=En.BUL.length-1;i>=0;i--){const b=En.BUL[i];const o=b.p.clone();b.p.addScaledVector(b.v,dt);b.m.position.copy(b.p);b.life-=dt;
       let hit=b.life<=0||b.p.y<terrain(b.p.x,b.p.z)+.1;
@@ -126,14 +141,36 @@ export function createEnemies(ctx){
   En.cullBehind=(pz,gap)=>{for(const e of En.E)if(!e.dead&&e.sim.body.translation().z>pz+gap)e.hp=-1e9,e.silent=true};
   // ---------- scripted encounters along the route ----------
   const ENC=[
-    {z:-250,run:P=>{En.spawn("rammer",P.x-70,P.z-230,0);En.spawn("rammer",P.x+70,P.z-250,0);ctx.say("HANDLER: Two fast movers closing from the flanks – they'll try to ram you.")}},
-    {z:-520,run:P=>{const z=P.z-330,s=Math.random()<.5?-1:1;En.spawn("tank",roadX(z)+s*55,z,s*1.2,"tank");ctx.say("HANDLER: Armour on the ridge. Watch for the red laser – that's your warning. Move!")}},
-    {z:-790,run:P=>{const z=P.z-430;const t=En.spawn("truck",roadX(z),z,0,"convoy");t.sim.setPose(roadX(z),terrain(roadX(z),z)+1.1,z,Math.PI);En.spawn("technical",roadX(z+25)+5,z+25,Math.PI,"convoy").sim.setPose(roadX(z+25)+5,terrain(roadX(z+25),z+25)+1,z+25,Math.PI);ctx.say("HANDLER: Enemy convoy on the road. That truck is carrying more than cargo.")}},
-    {z:-1040,run:P=>{for(let k=0;k<3;k++)En.spawn("buggy",P.x+(k-1)*40,P.z-280-k*30,0);const z=P.z-340;En.spawn("tank",roadX(z)-50,z,-1.2,"tank")}},
+    {z:-250,run:P=>{for(const s of[-1,1]){const z=P.z-95-(s>0?18:0),e=En.spawn("rammer",roadX(z)+s*30,z,Math.PI);e.sim.body.setLinvel({x:-s*3,y:0,z:24},true)}ctx.say("HANDLER: Two fast movers closing from the flanks – they'll try to ram you. Shoot them or sidestep!")}},
+    {z:-520,run:P=>{const z=P.z-250,s=Math.random()<.5?-1:1;En.spawn("tank",roadX(z)+s*55,z,s*1.2,"tank");ctx.say("HANDLER: Armour on the ridge. Watch for the red laser – that's your warning. Move!")}},
+    {z:-790,run:P=>{const z=P.z-300;const t=En.spawn("truck",roadX(z),z,0,"convoy");t.sim.setPose(roadX(z),terrain(roadX(z),z)+1.1,z,Math.PI);En.spawn("technical",roadX(z+25)+5,z+25,Math.PI,"convoy").sim.setPose(roadX(z+25)+5,terrain(roadX(z+25),z+25)+1,z+25,Math.PI);ctx.say("HANDLER: Enemy convoy on the road. That truck is carrying more than cargo.")}},
+    {z:-1040,run:P=>{for(let k=0;k<3;k++){const e=En.spawn("buggy",P.x+(k-1)*34,P.z-120-k*22,Math.PI);e.sim.body.setLinvel({x:0,y:0,z:22},true)}const z=P.z-260;En.spawn("tank",roadX(z)-50,z,-1.2,"tank")}},
     {z:-1260,run:P=>{const z=Z.fac+150;En.spawn("technical",-30,z,0,"gunner");En.spawn("technical",30,z+12,0,"gunner");En.spawn("tank",roadX(z)+45,z-10,.9,"tank");ctx.say("HANDLER: Gate guards. Punch through – the perimeter's just ahead.")}}];
   En.script=P=>{for(const e of ENC)if(!e.done&&P.z<e.z){e.done=true;e.run(P)}};
   En.resetScript=()=>{for(const e of ENC)e.done=false};
   En.skipScript=z=>{for(const e of ENC)if(e.z>z)e.done=true};
   En.reinforce=P=>{const z=Z.fac+60;for(let k=0;k<4;k++)En.spawn("buggy",(k-1.5)*14,z+k*10,Math.PI,"chase");En.spawn("technical",0,z+60,Math.PI,"chase");
     const bz=Z.fac-150;for(const x of[-12,12]){const b=En.spawn("technical",x,bz,Math.PI*.5,"block");b.sim.setPose(x*1.5,terrain(x,bz)+1,bz,Math.PI*.5)}};
+  
+  // ---------- player gun ----------
+  En.PB=[];
+  const pbG=new THREE.BoxGeometry(.07,.07,2.4),pbM=new THREE.MeshBasicMaterial({color:0xa8f4ff,blending:THREE.AdditiveBlending,transparent:true,opacity:.95,depthWrite:false});
+  En.shoot=(from,dir)=>{const m=new THREE.Mesh(pbG,pbM);m.position.copy(from);m.lookAt(from.clone().add(dir));scene.add(m);En.PB.push({m,p:from.clone(),v:dir.clone().multiplyScalar(300),life:.85,dmg:3.6})};
+  // best auto-aim target inside a cone around the car's heading
+  En.pickTarget=(P,f,maxD=230,cone=.42)=>{let best=null,bs=1e9;const fl=Math.hypot(f.x,f.z)||1,fx=f.x/fl,fz=f.z/fl;
+    const test=(x,y,z,vx,vz)=>{const dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,dz);if(d<4||d>maxD)return;const a=Math.acos(clamp((dx*fx+dz*fz)/d,-1,1));if(a>cone)return;const sc=a*3+d/maxD;if(sc<bs){bs=sc;best={x,y,z,vx,vz,d}}};
+    for(const e of En.E)if(!e.dead){const t=e.sim.body.translation(),v=e.sim.body.linvel();test(t.x,t.y+.6,t.z,v.x,v.z)}
+    for(const s of En.T)if(s.alive)test(s.x,s.y,s.z,0,0);return best};
+  function killSentry(s,i){s.alive=false;scene.remove(s.m);FX.explode(s.x,s.y,s.z,4);A.boom(1);ctx.shake(.35);ctx.onKill&&ctx.onKill({type:"sentry"});if(En.lasers[20+i])En.lasers[20+i].visible=false}
+  function playerBullets(dt){
+    for(let i=En.PB.length-1;i>=0;i--){const b=En.PB[i],o=b.p.clone();b.p.addScaledVector(b.v,dt);b.m.position.copy(b.p);b.life-=dt;
+      let hit=b.life<=0;if(!hit&&b.p.y<terrain(b.p.x,b.p.z)+.1){hit=true;FX.dust.emit(b.p.x,b.p.y+.2,b.p.z,rnd(-1,1),rnd(1,3),rnd(-1,1),.6,.5,{r:.8,g:.68,b:.5,grow:2,alpha:.2})}
+      if(!hit){const ab=_q.copy(b.p).sub(o),L2=Math.max(ab.lengthSq(),1e-6);
+        const seg=(cx,cy,cz,r)=>{const k=clamp(((cx-o.x)*ab.x+(cy-o.y)*ab.y+(cz-o.z)*ab.z)/L2,0,1),dx=o.x+ab.x*k-cx,dy=o.y+ab.y*k-cy,dz=o.z+ab.z*k-cz;return dx*dx+dy*dy+dz*dz<r*r};
+        const spark=()=>{for(let j=0;j<3;j++)FX.fire.emit(b.p.x,b.p.y,b.p.z,rnd(-5,5),rnd(1,5),rnd(-5,5),.22,.35,{r:1,g:.85,b:.5,grow:0,grav:12,alpha:1})};
+        for(const e of En.E){if(e.dead)continue;const t=e.sim.body.translation(),r=e.type==="truck"?3.4:e.type==="tank"?3.2:e.type==="technical"?2.3:1.9;
+          if(seg(t.x,t.y+.6,t.z,r)){e.hp-=b.dmg;e.hitFlash=.15;spark();A.hit(.25);hit=true;break}}
+        if(!hit)for(let k=0;k<En.T.length;k++){const s=En.T[k];if(!s.alive)continue;if(seg(s.x,s.y,s.z,2)){s.hp-=b.dmg;spark();A.hit(.3);hit=true;if(s.hp<=0)killSentry(s,k);break}}}
+      if(hit){scene.remove(b.m);En.PB.splice(i,1)}}}
+  const _clr=En.clearAll;En.clearAll=()=>{for(const b of En.PB)scene.remove(b.m);En.PB.length=0;_clr()};
   return En}

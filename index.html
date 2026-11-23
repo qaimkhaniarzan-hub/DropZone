@@ -10,7 +10,8 @@ canvas#gl{display:block}
 #radar{position:absolute;left:22px;bottom:22px;border-radius:50%;border:3px solid #fff8;width:150px;height:150px}
 #bars{position:absolute;left:190px;bottom:26px;width:200px}
 .bar{height:9px;background:#0008;margin-top:6px;border:1px solid #fff5}.bar i{display:block;height:100%;width:100%}
-#hp i{background:#5ec86a}#rpm i{background:#e6b83a}
+#hp i{background:#5ec86a}#rpm i{background:#e6b83a}#heat i{background:#ff9a3a}#dgb i{background:#5ab8ff}
+#xh{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #fff9;border-radius:50%;display:none;box-shadow:0 0 6px #0008}#xh:after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#fff;border-radius:50%}#xh.t{border-color:#ff4a3a;box-shadow:0 0 10px #f33}
 #obj{position:absolute;right:26px;top:22px;text-align:right;font-weight:700;font-size:18px;line-height:1.5}
 #obj small{display:block;font-weight:400;font-size:14px;opacity:.85}
 #timer{font-size:44px;color:#ffcf5a;font-variant-numeric:tabular-nums}#timer small{font-size:12px;letter-spacing:2px;display:block;color:#fff}
@@ -41,7 +42,8 @@ body.cine #sub{bottom:13vh}
 <div id="hud">
   <div id="hit"></div>
   <canvas id="radar" class="gm" width="150" height="150"></canvas>
-  <div id="bars" class="gm"><div class="bar" id="hp"><i></i></div><div class="bar" id="rpm"><i></i></div></div>
+  <div id="bars" class="gm"><div class="bar" id="hp"><i></i></div><div class="bar" id="rpm"><i></i></div><div class="bar" id="heat"><i></i></div><div class="bar" id="dgb"><i></i></div></div>
+  <div id="xh"></div>
   <div id="obj" class="gm"><span id="objt"></span><small id="objd"></small><div id="timer"></div></div>
   <div id="speed" class="gm"><span id="spd">0</span><small>KM/H &nbsp; GEAR <b id="gear">1</b></small></div>
   <div id="brief"><h3>MISSION BRIEFING</h3>1. Reverse out of the C-17<br>2. Cross the desert to the Meridian facility<br>3. Steal the Helios core from the hangar<br>4. Escape before it detonates<br>5. Hit the cliff ramp and jump onto the extraction plane</div>
@@ -52,7 +54,7 @@ body.cine #sub{bottom:13vh}
   <p>Theme: <b>Bounce Back!</b> Reverse out of a hovering C-17, fight across the desert, steal the core, blow the base, and jump onto the extraction plane.</p>
   <input id="nm" maxlength="14" placeholder="Enter your name" autocomplete="off">
   <div><button id="bE" class="sel">EASY – respawn at checkpoints</button><button id="bH">HARD – restart from the start</button></div>
-  <p><b>W</b> throttle &nbsp; <b>S</b> brake / reverse &nbsp; <b>A/D</b> steer &nbsp; <b>SPACE</b> handbrake (skips cutscene) &nbsp; <b>C</b> camera &nbsp; <b>R</b> checkpoint &nbsp; <b>M</b> mute &nbsp; <b>F11</b> fullscreen &nbsp; · gamepad supported<br>Real tyre physics: ram, PIT and flip the enemy. Watch for red lasers.</p>
+  <p><b>W</b> throttle &nbsp; <b>S</b> brake / reverse &nbsp; <b>A/D</b> steer &nbsp; <b>SPACE</b> handbrake (skips cutscene) &nbsp; <b>LMB / F</b> machine gun &nbsp; <b>Q / E</b> dodge-hop &nbsp; <b>C</b> camera &nbsp; <b>R</b> checkpoint &nbsp; <b>M</b> mute &nbsp; <b>F11</b> fullscreen &nbsp; · gamepad supported<br>Loose, slidey tyres – use the handbrake to flick the tail. Ram, PIT or shoot the enemy. A red laser means a turret is locking you: it fires where you WILL be, so sidestep (Q/E), change speed, or get behind cover.</p>
   <button id="go" disabled>LOADING…</button><div id="build" style="opacity:.5;font-size:12px;margin-top:6px"></div><div id="st"></div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>

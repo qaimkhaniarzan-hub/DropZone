@@ -14,7 +14,7 @@ export const DEFAULTS={mass:1100,half:{x:1,y:.4,z:2.1},colY:0,pos:{x:0,y:2,z:0},
   R:.45,Iw:1.6,rest:.5,travel:.32,stiff:21,comp:3.0,relax:4.0,arbF:6500,arbR:4000,
   Tpeak:260,gears:[3.3,2.2,1.6,1.2,.95,.78],rev:3.1,final:4.1,eta:.9,idle:1000,redline:6800,driveF:.4,
   brakeT:2200,bias:.6,cdA:1.3,clA:.5,mu:.85,crr:.05,pB:6.5,pC:1.75,pE:.5,steerMax:.5,steerV:14,steerRate:1.5,abs:true,
-  assist:0,tc:0,   // assist = yaw-rate stability control strength (player only), tc = traction control
+  assist:0,tc:0,rearGrip:1,   // assist = yaw-rate stability control strength (player only), tc = traction control
   surface:null};
 
 export class VehicleSim{
@@ -58,7 +58,8 @@ export class VehicleSim{
     for(const[pair,k]of[[this.front,d.arbF],[this.rear,d.arbR]]){const[a,c]=pair;if(a!==undefined&&c!==undefined&&this.contact[a]&&this.contact[c]){const dl2=(this.len[a]-this.len[c])*k;
       b.addForceAtPoint({x:F.u.x*-dl2,y:F.u.y*-dl2,z:F.u.z*-dl2},this.cp[a],true);b.addForceAtPoint({x:F.u.x*dl2,y:F.u.y*dl2,z:F.u.z*dl2},this.cp[c],true)}}
     // --- yaw-rate stability control (ESC-like): the car follows what the steering wheel asks for and stops wandering / fishtailing ---
-    if(d.assist>0&&g>=3&&!inp.hand){const hs2=Math.hypot(v.x,v.z),k=clamp((hs2-2)/6,0,1);
+    if(d.assist>0&&g>=3&&!inp.hand){const hs2=Math.hypot(v.x,v.z),slipA=Math.atan2(Math.abs(dot(v,F.l)),Math.max(Math.abs(this.fwdSpeed),1)),
+        free=clamp(1-(slipA-.2)/.25,0,1)*(1-clamp(Math.abs(inp.steer)*1.4,0,1)*.7),k=clamp((hs2-.8)/3.5,0,1)*free;
       if(k>0){const yawRate=dot(w,F.u),rdes=Math.abs(this.fwdSpeed)>.5?this.fwdSpeed*Math.tan(this.steer)/this.wb:0,rmax=this.surfMu*9.81*.9/Math.max(hs2,4);
         const err=yawRate-clamp(rdes,-rmax,rmax),tq=clamp(-this.Iz*d.assist*5*err*k,-this.Iz*6,this.Iz*6);
         b.addTorque({x:F.u.x*tq,y:F.u.y*tq,z:F.u.z*tq},true)}}
@@ -93,11 +94,11 @@ export class VehicleSim{
         let f=F.f;if(isFront){const a=this.steerAng[i],ca=Math.cos(a),sa=Math.sin(a);f={x:F.f.x*ca+F.l.x*sa,y:F.f.y*ca+F.l.y*sa,z:F.f.z*ca+F.l.z*sa}}
         f=norm({x:f.x-nrm.x*dot(f,nrm),y:f.y-nrm.y*dot(f,nrm),z:f.z-nrm.z*dot(f,nrm)});const l=cross(nrm,f);fdir=f;ldir=l;
         const r={x:cp.x-com.x,y:cp.y-com.y,z:cp.z-com.z},wxr=cross(w,r),vc2={x:v.x+wxr.x,y:v.y+wxr.y,z:v.z+wxr.z};
-        const vlong=dot(vc2,f),vlat=dot(vc2,l),den=Math.max(Math.abs(vlong),2.2);
+        const vlong=dot(vc2,f),vlat=dot(vc2,l),den=Math.max(Math.abs(vlong),4);
         const kap=(this.omega[i]*R-vlong)/den,ta=vlat/den,s=Math.hypot(kap,ta),N=this.load[i];
         if(d.tc>0){if(Td>0&&kap>.16)Td*=clamp(1-(kap-.16)*7,0,1);else if(Td<0&&kap<-.16)Td*=clamp(1-(-kap-.16)*7,0,1)}
-        if(s>1e-6){const x=d.pB*s,mu=this.surfMu*Math.sin(d.pC*Math.atan(x-d.pE*(x-Math.atan(x))));
-          Fx=N*mu*kap/s;Fy=-N*mu*ta/s;Ks=N*this.surfMu*d.pB*d.pC/den}
+        if(s>1e-6){const sMu=this.surfMu*(isFront?1:d.rearGrip),x=d.pB*s,mu=sMu*Math.sin(d.pC*Math.atan(x-d.pE*(x-Math.atan(x))));
+          Fx=N*mu*kap/s;Fy=-N*mu*ta/s;Ks=N*sMu*d.pB*d.pC/den}
         // lateral force can't reverse the sideways velocity within one step
         const fmax=m4*Math.abs(vlat)/dt*.9;if(Math.abs(Fy)>fmax)Fy=Math.sign(Fy)*fmax;
         Fx-=crr*N*Math.tanh(vlong*2);                                                              // rolling resistance
