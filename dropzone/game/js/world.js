@@ -1,0 +1,133 @@
+import {Z,PADH,terrain,roadX,clamp,lerp,rnd,sm} from './core.js';
+// Builds scene, terrain, props, the Meridian facility and both C-17s.
+export function buildWorld(ctx){
+  const {THREE,RAPIER,world,scene}=ctx,W={obs:[],lamps:[],spin:[],blink:[],fires:[],towers:[],turretSpots:[],doors:{}};
+  const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:.05},o));
+  const box=(w,h,d,c,x=0,y=0,z=0,par=scene,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==="object"?c:mat(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m};
+  const cyl=(r,h,c,x,y,z,par=scene,seg=16,o)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),typeof c==="object"?c:mat(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m};
+  const emis=(c,i=2)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:i});
+  const solid=(hx,hy,hz,x,y,z,fr=.5)=>world.createCollider(RAPIER.ColliderDesc.cuboid(hx,hy,hz).setTranslation(x,y,z).setFriction(fr));
+  const wall=(w,h,d,c,x,y,z,vis=true)=>{if(vis)box(w,h,d,c,x,y,z);W.obs.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});solid(w/2,h/2,d/2,x,y,z)};
+  const canvasTex=(w,h,fn,rx=1,ry=1)=>{const c=document.createElement("canvas");c.width=w;c.height=h;fn(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;return t};
+
+  // ---------- physics terrain ----------
+  {const X0=-1400,X1=1400,Z0=-2700,Z1=400,C=5,nx=(X1-X0)/C,nz=(Z1-Z0)/C,h=new Float32Array((nx+1)*(nz+1));
+   for(let i=0;i<=nz;i++)for(let j=0;j<=nx;j++)h[i+j*(nz+1)]=terrain(X0+j*C,Z0+i*C);
+   world.createCollider(RAPIER.ColliderDesc.heightfield(nz,nx,h,{x:X1-X0,y:1,z:Z1-Z0}).setTranslation((X0+X1)/2,0,(Z0+Z1)/2).setFriction(1));
+   const b=(hx,hy,hz,x,y,z)=>world.createCollider(RAPIER.ColliderDesc.cuboid(hx,hy,hz).setTranslation(x,y,z));
+   b(5,300,1600,-700,0,-1150);b(5,300,1600,700,0,-1150);b(700,300,5,0,0,395);b(700,300,5,0,0,-2695)}
+
+  // ---------- visual terrain ----------
+  {const geo=new THREE.PlaneGeometry(2800,3100,560,620);geo.rotateX(-Math.PI/2);geo.translate(0,0,-1150);
+   const P=geo.attributes.position,C=new Float32Array(P.count*3);
+   for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),h=terrain(x,z);P.setY(i,h);
+    const n=.5+.5*Math.sin(x*.07+z*.05)*Math.sin(z*.031-x*.02),n2=.5+.5*Math.sin(x*.31+z*.23);
+    let c=[.80-.1*n+.03*n2,.60-.09*n+.02*n2,.38-.07*n];                                   // warm sand
+    const rd=Math.abs(x-roadX(z));if(rd<7.5)c=[.5-.05*n2,.42-.04*n2,.33-.03*n2];else if(rd<10){const k=(rd-7.5)/2.5;c=c.map((v,j)=>lerp([.5,.42,.33][j],v,k))}
+    if(h<-20)c=[.38,.22,.16];else if(Math.max(Math.abs(x),Math.abs(z-Z.fac))<100)c=[.46,.45,.43];else if(z<Z.plateau+60&&z>Z.cliff)c=c.map((v,j)=>lerp(v,[.62,.5,.38][j],.6));
+    C.set(c,i*3)}
+   geo.setAttribute("color",new THREE.BufferAttribute(C,3));geo.computeVertexNormals();
+   const tex=canvasTex(256,256,(g,w,h)=>{g.fillStyle="#fff";g.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const v=200+Math.random()*55|0;g.fillStyle=`rgba(${v},${v},${v},.5)`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}},700,700);
+   geo.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(P.count*2).map((_,i)=>0),2));
+   const uv=geo.attributes.uv;for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)/4,P.getZ(i)/4);tex.repeat.set(1,1);
+   const g=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,map:tex,roughness:1}));g.receiveShadow=true;scene.add(g);W.ground=g}
+
+  // ---------- instanced desert dressing ----------
+  const ok=(x,z,m=14)=>Math.abs(x-roadX(z))>m&&Math.max(Math.abs(x),Math.abs(z-Z.fac))>115&&Math.hypot(x*.6,z-45)>85&&z>Z.cliff+20;
+  {const rg=new THREE.IcosahedronGeometry(1,1),pos=rg.attributes.position;for(let i=0;i<pos.count;i++)pos.setXYZ(i,pos.getX(i)*(1+.25*Math.sin(i*12.9)),pos.getY(i)*.7,pos.getZ(i)*(1+.2*Math.cos(i*7.1)));rg.computeVertexNormals();
+   const N=520,im=new THREE.InstancedMesh(rg,mat(0x8a735a,{roughness:1}),N),d=new THREE.Object3D();let k=0,col=new THREE.Color();
+   for(let t=0;t<4000&&k<N;t++){const x=rnd(-600,600),z=rnd(-2250,120);if(!ok(x,z,9))continue;const big=Math.random()<.1,s=big?rnd(2.2,5):rnd(.3,1.4),y=terrain(x,z);
+    d.position.set(x,y+s*.25,z);d.rotation.set(rnd(0,3),rnd(0,6),rnd(0,3));d.scale.set(s*rnd(.9,1.5),s,s*rnd(.9,1.4));d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k,col.setHSL(.08,.25,rnd(.3,.5)));k++;
+    if(big)world.createCollider(RAPIER.ColliderDesc.ball(s*.85).setTranslation(x,y,z).setFriction(.6))}
+   im.count=k;im.castShadow=im.receiveShadow=true;scene.add(im);
+   const sg=new THREE.ConeGeometry(.6,1.1,5),sh=new THREE.InstancedMesh(sg,mat(0x6b6a3e,{roughness:1}),420);k=0;
+   for(let t=0;t<4000&&k<420;t++){const x=rnd(-600,600),z=rnd(-2250,120);if(!ok(x,z,8))continue;const s=rnd(.6,1.8);d.position.set(x,terrain(x,z)+.4*s,z);d.rotation.set(0,rnd(0,6),0);d.scale.set(s*1.4,s,s*1.4);d.updateMatrix();sh.setMatrixAt(k++,d.matrix)}
+   sh.count=k;sh.castShadow=true;scene.add(sh);
+   // telegraph poles along the road: huge sense of speed
+   const pg=new THREE.BoxGeometry(.35,9,.35),ag=new THREE.BoxGeometry(3,.25,.25),pm=mat(0x4a3b2a),pl=[],ar=[];
+   for(const[z0,z1]of[[60,-1300],[-1720,-2200]])for(let z=z0;z>z1;z-=65){const x=roadX(z)+11,y=terrain(x,z);pl.push([x,y,z])}
+   const pI=new THREE.InstancedMesh(pg,pm,pl.length),aI=new THREE.InstancedMesh(ag,pm,pl.length);pl.forEach((p,i)=>{d.position.set(p[0],p[1]+4.3,p[2]);d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();pI.setMatrixAt(i,d.matrix);d.position.y+=4;d.updateMatrix();aI.setMatrixAt(i,d.matrix)});
+   pI.castShadow=aI.castShadow=true;scene.add(pI,aI)}
+
+  // ---------- roadside ruins ----------
+  function shack(x,z,rot=0){const y=terrain(x,z)-.5,g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);
+    box(9,4,7,0xb8a283,0,2,0,g);box(10,.4,8,0x6b4f3a,0,4.2,0,g);box(1.6,2.6,.2,0x2a2018,2,1.3,3.52,g);box(2,1.4,.2,0x1c2a30,-2.4,2.4,3.52,g);
+    const c=Math.cos(rot),s=Math.sin(rot);const hx=Math.abs(c)*4.6+Math.abs(s)*3.6,hz=Math.abs(s)*4.6+Math.abs(c)*3.6;W.obs.push({x0:x-hx,x1:x+hx,z0:z-hz,z1:z+hz});
+    world.createCollider(RAPIER.ColliderDesc.cuboid(4.5,2.2,3.5).setTranslation(x,y+2.2,z).setRotation({x:0,y:Math.sin(rot/2),z:0,w:Math.cos(rot/2)}).setFriction(.5))}
+  function tower(x,z){const y=terrain(x,z)-1,g=new THREE.Group();g.position.set(x,y,z);scene.add(g);for(const[a,b]of[[-2.5,-2.5],[2.5,-2.5],[-2.5,2.5],[2.5,2.5]])box(.5,12,.5,0x5a4a3a,a,6,b,g);cyl(4,5,0x7a6a5a,0,14.5,0,g,20);
+    W.obs.push({x0:x-3.2,x1:x+3.2,z0:z-3.2,z1:z+3.2});solid(3,6,3,x,y+6,z)}
+  let s0=11;const R=()=>(s0=(s0*16807)%2147483647)/2147483647;
+  for(let i=0;i<16;i++){const z=-240-i*105-R()*40,side=R()<.5?-1:1,x=roadX(z)+side*(34+R()*70);if(Math.abs(z-Z.fac)<300)continue;(i%5===3)?tower(x,z):shack(x,z,R()*6.28)}
+
+  // ---------- MERIDIAN FACILITY ----------
+  const F=Z.fac,B=8,conc=mat(0x8d9096,{roughness:.9}),dark=mat(0x45494f,{roughness:.8}),hazard=new THREE.MeshStandardMaterial({map:canvasTex(64,64,(g,w,h)=>{g.fillStyle="#e6b400";g.fillRect(0,0,w,h);g.fillStyle="#111";for(let i=-2;i<6;i++){g.beginPath();g.moveTo(i*16,0);g.lineTo(i*16+8,0);g.lineTo(i*16+8-h,h);g.lineTo(i*16-h,h);g.fill()}},1,1),roughness:.7});
+  const glow=emis(0x66ccff,1.6),redGlow=emis(0xff2200,2.5),winMat=emis(0xffd88a,1.3);
+  const lamp=(x,z,h=9)=>{cyl(.22,h,0x2a2d31,x,B+h/2,z);const hd=box(2.2,.3,.8,emis(0xfff0c0,2.2),x,B+h,z);W.lamps.push(hd)};
+  // perimeter walls with two 30 m gates (+z and -z), pillars, razor-wire caps
+  const WH=6,WT=2;
+  wall(WT,WH,180,conc,-90,B+WH/2,F);wall(WT,WH,180,conc,90,B+WH/2,F);
+  for(const sz of[-90,90]){wall(75,WH,WT,conc,-52.5,B+WH/2,F+sz);wall(75,WH,WT,conc,52.5,B+WH/2,F+sz)}
+  for(let t=-90;t<=90;t+=15){for(const[px,pz]of[[-90,F+t],[90,F+t],[t,F-90],[t,F+90]]){if(Math.abs(t)<16&&Math.abs(pz-F)>80)continue;box(2.6,WH+1.4,2.6,dark,px,B+(WH+1.4)/2,pz)}}
+  for(const sz of[-90,90]){box(75,.35,.35,0x222,-52.5,B+WH+.9,F+sz);box(75,.35,.35,0x222,52.5,B+WH+.9,F+sz)}
+  for(const sx of[-90,90])box(.35,.35,180,0x222,sx,B+WH+.9,F);
+  // gate frames, hazard bollards + barrier arms
+  for(const sz of[-90,90])for(const gx of[-16,16]){box(3,WH+3,3,hazard,gx,B+(WH+3)/2,F+sz);box(3.2,.8,3.2,dark,gx,B+WH+3.4,F+sz)}
+  const arm=box(14,.4,.5,hazard,-8,B+1.4,F+90);arm.userData.hinge=true;W.doors.barrier=arm;
+  box(5,3.2,4,0x6c7178,22,B+1.6,F+84);box(3.5,1.2,.2,0x1c2a30,22,B+2.2,F+81.9);
+  // corner watch towers (two armed, see enemies.js)
+  for(const[tx,tz]of[[-84,F+84],[84,F+84],[-84,F-84],[84,F-84]]){const g=new THREE.Group();g.position.set(tx,B,tz);scene.add(g);
+    for(const[a,b]of[[-2,-2],[2,-2],[-2,2],[2,2]])box(.5,11,.5,dark,a,5.5,b,g);box(6.5,3,6.5,0x6c7178,0,12.5,0,g);box(6.6,1,6.6,0x3a3e44,0,14.5,0,g);box(5,1.1,.2,winMat,0,12.8,3.3,g);
+    const bc=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),redGlow.clone());bc.position.y=15.4;g.add(bc);W.blink.push(bc);
+    W.obs.push({x0:tx-3.3,x1:tx+3.3,z0:tz-3.3,z1:tz+3.3});solid(3.3,7,3.3,tx,B+7,tz);W.towers.push({g,x:tx,y:B+15,z:tz})}
+  // service road: asphalt strip + dashed centre line, light poles
+  const asph=mat(0x2b2d31,{roughness:.95}),dash=mat(0xe8e0b0);
+  box(14,.08,180,asph,0,B+.04,F);for(let z=F-86;z<F+88;z+=8)box(.4,.1,3.6,dash,0,B+.09,z);
+  for(let z=F-80;z<=F+80;z+=32)for(const sx of[-9,9])lamp(sx,z);
+  // MAIN HANGAR (drivable): open both ends along z, barrel roof; core sits inside
+  {const hx=26,hz=30,hy=14,hc=F-12,wm=mat(0x6e7479,{roughness:.7,metalness:.25,map:canvasTex(64,64,(g,w,h)=>{g.fillStyle="#fff";g.fillRect(0,0,w,h);g.fillStyle="#c8c8c8";for(let i=0;i<w;i+=8)g.fillRect(i,0,3,h)},12,3)});
+   wall(2,hy,hz*2,wm,-hx,B+hy/2,hc);wall(2,hy,hz*2,wm,hx,B+hy/2,hc);
+   {const sh=new THREE.Shape();sh.moveTo(-hx,0);sh.absellipse(0,0,hx,7,Math.PI,0,true);sh.lineTo(-hx,0);
+    const roof=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:hz*2,bevelEnabled:false,curveSegments:28}),mat(0x596066,{metalness:.35,roughness:.6,side:THREE.DoubleSide}));
+    roof.position.set(0,B+hy-.2,hc-hz);roof.castShadow=true;scene.add(roof);W.hangarRoof=roof}
+   box(2*hx,.15,hz*2,mat(0x5a5e63,{roughness:.6}),0,B+.08,hc);for(const x of[-5,5])box(.5,.1,hz*2,hazard,x,B+.14,hc);
+   for(let z=hc-hz+6;z<hc+hz;z+=12)for(const x of[-14,14])box(5,.25,1.4,emis(0xdff4ff,2),x,B+hy-.4,z);                    // ceiling light strips
+   const ped=cyl(3.2,1.2,mat(0x2e3238,{metalness:.5,roughness:.4}),12,B+.6,F-30,scene,24);world.createCollider(RAPIER.ColliderDesc.cylinder(.6,3.2).setTranslation(12,B+.6,F-30));cyl(2.2,.5,glow,12,B+1.35,F-30,scene,24);box(2.4,.15,2.4,hazard,12,B+.12,F-30);
+   for(let a=0;a<4;a++){const r=a*Math.PI/2;box(.5,3.6,.5,dark,12+Math.cos(r)*3.6,B+1.8,F-30+Math.sin(r)*3.6)}
+   const cl=new THREE.PointLight(0x55ccff,90,38,1.6);cl.position.set(12,B+5,F-30);scene.add(cl);W.coreLight=cl;
+   // rear blast door that lifts open when the core is stolen
+   const door=box(30,hy-1,1.6,mat(0x3b4046,{metalness:.5}),0,B+(hy-1)/2,hc-hz,scene);door.userData.open=0;door.userData.baseY=door.position.y;door.userData.h=hy-1;W.doors.rear=door;W.doors.rearCol=world.createCollider(RAPIER.ColliderDesc.cuboid(15,(hy-1)/2,.8).setTranslation(0,B+(hy-1)/2,hc-hz));
+   for(let i=0;i<4;i++)box(30,.5,1.7,hazard,0,B+2+i*3,hc-hz);
+   // clutter: crates, pipes, control room
+   for(let i=0;i<7;i++){const x=(i%2?-1:1)*rnd(15,22),z=hc+rnd(-24,24);wall(rnd(3,5),rnd(2,3.4),rnd(3,5),[0x7a6a3a,0x4a5a3a,0x3d4f63][i%3],x,B+1.5,z)}
+   for(const x of[-24,24])cyl(.35,hz*2,0x7a7f84,x,B+10,hc,scene).rotation.x=Math.PI/2;
+   box(8,4,6,0x4a5258,-hx+6,B+2,hc+hz-8);box(7,1.4,.2,glow,-hx+6,B+3,hc+hz-4.9);W.obs.push({x0:-hx+2,x1:-hx+10,z0:hc+hz-11,z1:hc+hz-5})}
+  // lab + barracks, fuel farm, containers, helipad, radar
+  building(-62,F+30,26,14,10,0x9a9fa5);building(62,F-40,12,48,6,0x7b7062);
+  function building(x,z,w,d,h,c){box(w,h,d,c,x,B+h/2,z);box(w+1,.5,d+1,0x55595e,x,B+h+.25,z);for(let i=-w/2+3;i<w/2-1;i+=5)box(2.2,1.3,.15,winMat,x+i,B+h*.62,z+d/2+.05);W.obs.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});solid(w/2,h/2,d/2,x,B+h/2,z)}
+  for(let i=0;i<3;i++){const x=-62,z=F-30-i*16;cyl(6,10,0xb9bcc0,x,B+5,z,scene,28,{metalness:.3});cyl(6.2,.5,0x888,x,B+10,z,scene,28);world.createCollider(RAPIER.ColliderDesc.cylinder(5,6).setTranslation(x,B+5,z));W.obs.push({x0:x-6,x1:x+6,z0:z-6,z1:z+6})}
+  cyl(.5,50,0x777,-55,B+6,F-46,scene).rotation.x=Math.PI/2;
+  for(let r=0;r<3;r++)for(let c=0;c<2;c++){const cc=[0xb5371f,0x2f5d8a,0x3f7a3c,0xc9962b][(r+c)%4];wall(12,2.6,2.5,cc,50+c*0,B+1.3+(c%2)*2.7,F+32+r*3.2)}
+  {const hp=new THREE.Mesh(new THREE.CircleGeometry(11,40),mat(0x3a3d42));hp.rotation.x=-Math.PI/2;hp.position.set(-55,B+.1,F-60);scene.add(hp);const ring=new THREE.Mesh(new THREE.RingGeometry(9,10,40),mat(0xe8e0b0));ring.rotation.x=-Math.PI/2;ring.position.set(-55,B+.14,F-60);scene.add(ring)}
+  {const g=new THREE.Group();g.position.set(62,B+6,F+8);scene.add(g);cyl(1.2,6,0x777c82,0,3,0,g);const dish=new THREE.Group();dish.position.y=6.5;g.add(dish);
+   const d=new THREE.Mesh(new THREE.SphereGeometry(7,24,12,0,Math.PI*2,0,.7),mat(0xdcdfe2,{side:THREE.DoubleSide,metalness:.4}));d.rotation.x=-1.0;d.castShadow=true;dish.add(d);box(.3,.3,7,0x555,0,3.4,-3,dish);W.spin.push({o:dish,s:.35})}
+  // fire/damage sites used by the collapse sequence (explosions are staged in main.js)
+  W.B=B;W.F=F;
+  W.fireSites=[[-62,F+30],[0,F-12],[-62,F-46],[62,F-40],[50,F+32],[-84,F+84],[84,F-84]];
+
+  // ---------- C-17 ----------
+  W.makePlane=(x,y,z)=>{const g=new THREE.Group(),m=0x707a85,d=0x474d55,sk=mat(0x7d8792,{metalness:.35,roughness:.5});
+    box(11,.6,56,d,0,-.3,0,g);box(.6,9,56,m,-5.2,4.2,0,g);box(.6,9,56,m,5.2,4.2,0,g);box(11,.6,56,m,0,8.7,0,g);box(11,9,.6,m,0,4.2,-28,g);
+    const shell=new THREE.Mesh(new THREE.CylinderGeometry(7.3,7.3,56,28,1,true),new THREE.MeshStandardMaterial({color:0x7d8792,metalness:.35,roughness:.5,side:THREE.DoubleSide}));shell.rotation.x=Math.PI/2;shell.position.set(0,4.2,0);shell.castShadow=true;g.add(shell);
+    const nose=new THREE.Mesh(new THREE.ConeGeometry(7.3,16,28),sk);nose.rotation.x=-Math.PI/2;nose.position.set(0,4.2,-36);nose.castShadow=true;g.add(nose);
+    box(84,.9,12,sk,0,9.8,-4,g);box(1,16,9,sk,0,17,26,g);box(24,.9,6,sk,0,25,28,g);
+    for(const ex of[-14,-27,14,27]){const e=cyl(1.6,6.5,0x2f343a,ex,7.8,-5,g,16);e.rotation.x=Math.PI/2;const f=new THREE.Mesh(new THREE.CircleGeometry(1.35,16),emis(0xffa24a,1.2));f.position.set(ex,7.8,-8.3);f.rotation.y=Math.PI;g.add(f)}
+    for(const sx of[-1,1]){const n=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),emis(sx<0?0xff2020:0x20ff40,3));n.position.set(sx*42,9.8,-4);g.add(n);W.blink.push(n)}
+    const hinge=new THREE.Group();hinge.position.set(0,0,28);box(10,.4,9,d,0,-.2,4.5,hinge);g.add(hinge);g.ramp=hinge;hinge.rotation.x=-1.5;
+    const L=new THREE.PointLight(0xffa860,55,34);L.position.set(0,7,0);g.add(L);g.bayLight=L;
+    const beacon=new THREE.PointLight(0xff2200,0,16);beacon.position.set(0,7.5,-20);g.add(beacon);g.beacon=beacon;
+    for(let i=0;i<3;i++)box(2,1.6,2,0x7a6a3a,i%2?-3.4:3.4,.8,-18+i*5,g);
+    g.rotation.order="YXZ";g.position.set(x,y,z);scene.add(g);
+    g.pb=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z));g.rb=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z+28));
+    const col=(hx,hy,hz,cx,cy,cz,b)=>world.createCollider(RAPIER.ColliderDesc.cuboid(hx,hy,hz).setTranslation(cx,cy,cz).setFriction(1.2),b);
+    col(5.5,.3,28,0,-.3,0,g.pb);col(.3,4.5,28,-5.2,4.2,0,g.pb);col(.3,4.5,28,5.2,4.2,0,g.pb);col(5.5,.3,28,0,8.7,0,g.pb);col(5.5,4.5,.3,0,4.2,-28,g.pb);col(5,.2,4.5,0,-.2,4.5,g.rb);return g};
+  return W}

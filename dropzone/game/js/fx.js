@@ -1,0 +1,61 @@
+import {clamp,lerp,rnd} from './core.js';
+// Post-processing (bloom, grade, speed blur, grain, vignette), GPU-cheap particle system, explosions, lens flare.
+export async function initFX(ctx){
+  const {THREE,scene,renderer,cam}=ctx,FX={};
+  const tex=(fn,s=64)=>{const c=document.createElement("canvas");c.width=c.height=s;fn(c.getContext("2d"),s);const t=new THREE.CanvasTexture(c);return t};
+  const soft=tex((g,s)=>{const gr=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.4,"rgba(255,255,255,.55)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,s,s)});
+  class Particles{
+    constructor(N,additive){this.N=N;this.i=0;const g=this.geo=new THREE.BufferGeometry();
+      this.pos=new Float32Array(N*3);this.col=new Float32Array(N*3);this.siz=new Float32Array(N);this.alp=new Float32Array(N);
+      this.vel=new Float32Array(N*3);this.life=new Float32Array(N);this.max=new Float32Array(N).fill(1);this.grow=new Float32Array(N);this.drag=new Float32Array(N);this.grav=new Float32Array(N);this.a0=new Float32Array(N);this.s0=new Float32Array(N);
+      g.setAttribute("position",new THREE.BufferAttribute(this.pos,3));g.setAttribute("color",new THREE.BufferAttribute(this.col,3));g.setAttribute("size",new THREE.BufferAttribute(this.siz,1));g.setAttribute("alpha",new THREE.BufferAttribute(this.alp,1));
+      const m=new THREE.ShaderMaterial({uniforms:{map:{value:soft},scale:{value:600}},transparent:true,depthWrite:false,blending:additive?THREE.AdditiveBlending:THREE.NormalBlending,
+        vertexShader:"attribute float size;attribute float alpha;attribute vec3 color;varying float vA;varying vec3 vC;uniform float scale;void main(){vC=color;vec4 mv=modelViewMatrix*vec4(position,1.);vA=alpha*smoothstep(1.,5.,-mv.z);gl_PointSize=min(size*scale/-mv.z,200.);gl_Position=projectionMatrix*mv;}",
+        fragmentShader:"uniform sampler2D map;varying float vA;varying vec3 vC;void main(){vec4 t=texture2D(map,gl_PointCoord);gl_FragColor=vec4(vC,t.a*vA);if(gl_FragColor.a<.004)discard;}"});
+      this.pts=new THREE.Points(g,m);this.pts.frustumCulled=false;scene.add(this.pts)}
+    emit(x,y,z,vx,vy,vz,size,life,o={}){const k=this.i++%this.N,p=k*3;this.pos[p]=x;this.pos[p+1]=y;this.pos[p+2]=z;this.vel[p]=vx;this.vel[p+1]=vy;this.vel[p+2]=vz;
+      this.col[p]=o.r??1;this.col[p+1]=o.g??1;this.col[p+2]=o.b??1;this.s0[k]=size;this.siz[k]=size;this.life[k]=0;this.max[k]=life;this.grow[k]=o.grow??1.5;this.drag[k]=o.drag??1.2;this.grav[k]=o.grav??0;this.a0[k]=o.alpha??.5}
+    update(dt){for(let k=0;k<this.N;k++){if(this.life[k]>=this.max[k]){this.alp[k]=0;continue}const p=k*3;this.life[k]+=dt;const t=this.life[k]/this.max[k],dr=Math.exp(-this.drag[k]*dt);
+      this.vel[p]*=dr;this.vel[p+1]=this.vel[p+1]*dr-this.grav[k]*dt;this.vel[p+2]*=dr;this.pos[p]+=this.vel[p]*dt;this.pos[p+1]+=this.vel[p+1]*dt;this.pos[p+2]+=this.vel[p+2]*dt;
+      this.siz[k]=this.s0[k]*(1+this.grow[k]*t);this.alp[k]=this.a0[k]*(t<.1?t*10:1-(t-.1)/.9)}
+      const a=this.geo.attributes;a.position.needsUpdate=a.color.needsUpdate=a.size.needsUpdate=a.alpha.needsUpdate=true}}
+  FX.dust=new Particles(900,false);FX.fire=new Particles(500,true);
+  FX.resize=()=>{const h=renderer.getSize(new THREE.Vector2()).y;FX.dust.pts.material.uniforms.scale.value=FX.fire.pts.material.uniforms.scale.value=h*.9};FX.resize();
+  // wheel dust / dirt roost for any VehicleSim
+  FX.wheelDust=(sim,dt)=>{for(let i=0;i<sim.n;i++){if(!sim.contact[i])continue;const sp=sim.speed,sl=sim.slip[i];const amt=Math.min(1,(sp/70)*.45+Math.max(0,sl-.1)*.9);if(amt<.14||Math.random()>amt*dt*24)continue;
+    const c=sim.cp[i],f=sim.frame().f,j=Math.random();FX.dust.emit(c.x+rnd(-.2,.2),c.y+.15,c.z+rnd(-.2,.2),-f.x*sp*.12+rnd(-1,1),rnd(.8,2.6)+sl*2,-f.z*sp*.12+rnd(-1,1),rnd(.35,.8)*(1+sl*.6),rnd(.6,1.1),{r:.82,g:.7,b:.52,grow:2.2,drag:1.8,grav:-.4,alpha:.06+amt*.1})}};
+  FX.explode=(x,y,z,s=8)=>{for(let i=0;i<s*5;i++){const a=rnd(0,6.28),e=rnd(-.2,1),sp=rnd(.4,1)*s*1.6;FX.fire.emit(x,y,z,Math.cos(a)*sp*(1-e*.4),e*sp+s*.3,Math.sin(a)*sp*(1-e*.4),rnd(.5,1.2)*s*.35,rnd(.5,1.1),{r:1,g:rnd(.35,.7),b:.12,grow:1.2,drag:2.2,grav:2,alpha:.9})}
+    for(let i=0;i<s*4;i++){const a=rnd(0,6.28),sp=rnd(.2,.8)*s*.8;FX.dust.emit(x+rnd(-1,1),y+rnd(0,2),z+rnd(-1,1),Math.cos(a)*sp,rnd(.5,1.2)*s*.5,Math.sin(a)*sp,rnd(.7,1.4)*s*.4,rnd(2.5,5),{r:.12,g:.11,b:.1,grow:3.5,drag:.7,grav:-.8,alpha:.55})}
+    for(let i=0;i<s*3;i++){const a=rnd(0,6.28),sp=rnd(.8,1.6)*s*3;FX.fire.emit(x,y,z,Math.cos(a)*sp,rnd(.2,1)*sp,Math.sin(a)*sp,.25,rnd(.4,.9),{r:1,g:.8,b:.4,grow:0,drag:.6,grav:14,alpha:1})}
+    FX.flash.position.set(x,y+2,z);FX.flash.intensity=s*260;FX.flashDecay=1;
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.8,1,32),new THREE.MeshBasicMaterial({color:0xffd9a0,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(x,y-.5,z);scene.add(ring);FX.rings.push({m:ring,t:0,s})};
+  FX.rings=[];FX.flash=new THREE.PointLight(0xffa860,0,120,1.6);scene.add(FX.flash);FX.flashDecay=0;
+  FX.smoke=(x,y,z,s=3)=>FX.dust.emit(x+rnd(-1,1),y,z+rnd(-1,1),rnd(-1,1),rnd(3,6),rnd(-1,1),s*rnd(.7,1.3),rnd(3,6),{r:.1,g:.1,b:.1,grow:4,drag:.3,grav:-.5,alpha:.5});
+  FX.flame=(x,y,z,s=2)=>FX.fire.emit(x+rnd(-1,1),y,z+rnd(-1,1),rnd(-1,1),rnd(3,7),rnd(-1,1),s*rnd(.6,1.2),rnd(.5,1),{r:1,g:rnd(.3,.6),b:.1,grow:1,drag:1,grav:-1,alpha:.8});
+  FX.update=dt=>{FX.dust.update(dt);FX.fire.update(dt);FX.flash.intensity*=Math.exp(-7*dt);
+    for(let i=FX.rings.length-1;i>=0;i--){const r=FX.rings[i];r.t+=dt;const k=r.t/.7;r.m.scale.setScalar(1+k*r.s*7);r.m.material.opacity=Math.max(0,.7*(1-k));if(k>=1){scene.remove(r.m);FX.rings.splice(i,1)}}};
+  // sun lens flare
+  try{const {Lensflare,LensflareElement}=await import("three/addons/objects/Lensflare.js");const lf=new Lensflare(),t1=tex((g,s)=>{const gr=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);gr.addColorStop(0,"rgba(255,245,220,1)");gr.addColorStop(.2,"rgba(255,200,120,.6)");gr.addColorStop(1,"rgba(255,160,60,0)");g.fillStyle=gr;g.fillRect(0,0,s,s)},256),
+    t2=tex((g,s)=>{g.strokeStyle="rgba(255,190,110,.6)";g.lineWidth=3;g.beginPath();g.arc(s/2,s/2,s*.4,0,6.28);g.stroke()},128);
+    lf.addElement(new LensflareElement(t1,420,0,new THREE.Color(1,.85,.6)));lf.addElement(new LensflareElement(t2,90,.45));lf.addElement(new LensflareElement(t2,160,.7,new THREE.Color(.6,.8,1)));lf.addElement(new LensflareElement(t1,50,1));ctx.sunLight.add(lf)}catch(e){}
+  // post chain
+  FX.post=null;FX.u={blur:0,fade:0,flash:0,vig:.34,grain:.02,ca:.0006,sat:1.12};
+  if(!ctx.headless){try{
+    const [{EffectComposer},{RenderPass},{UnrealBloomPass},{ShaderPass},{OutputPass}]=await Promise.all(["EffectComposer","RenderPass","UnrealBloomPass","ShaderPass","OutputPass"].map(n=>import(`three/addons/postprocessing/${n}.js`)));
+    const size=renderer.getSize(new THREE.Vector2()),comp=new EffectComposer(renderer);comp.addPass(new RenderPass(scene,cam));
+    const bloom=new UnrealBloomPass(size,.3,.5,1.0);comp.addPass(bloom);
+    const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},blur:{value:0},fade:{value:0},flash:{value:0},vig:{value:.42},grain:{value:.045},ca:{value:.0016},sat:{value:1.08}},
+      vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader:`uniform sampler2D tDiffuse;uniform float time,blur,fade,flash,vig,grain,ca,sat;varying vec2 vUv;
+      float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+time)*43758.5453);}
+      void main(){vec2 c=vUv-.5;float d=length(c);vec3 col=vec3(0.);
+        float b=blur*.045;for(int i=0;i<8;i++){float k=1.-b*float(i)/8.*(0.3+d*2.);vec2 uv=c*k+.5;vec2 o=c*ca*(1.+d*4.);col+=vec3(texture2D(tDiffuse,uv+o).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-o).b);}col/=8.;
+        float l=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(l),col,sat);
+        col=mix(col*vec3(.97,1.0,1.03),col*vec3(1.05,1.0,.93),smoothstep(.1,.9,l));            // faint teal shadows, warm highlights
+        col=clamp(col,0.,1.);col=col*col*(3.-2.*col)*.25+col*.75;                                                     // soft contrast
+        col*=1.-vig*smoothstep(.25,.85,d*1.25);col+=(h(vUv*1000.)-.5)*grain;
+        col=mix(col,vec3(1.),flash);col*=1.-fade;gl_FragColor=vec4(col,1.);}`});
+    comp.addPass(new OutputPass());comp.addPass(grade);FX.post={comp,grade,bloom};
+    FX.resize2=()=>{comp.setSize(innerWidth,innerHeight);FX.resize()};addEventListener("resize",FX.resize2)}catch(e){console.warn("post-processing disabled:",e)}}
+  FX.render=(dt)=>{if(FX.post){const u=FX.u,g=FX.post.grade.uniforms;g.time.value=(g.time.value+dt)%100;g.blur.value=u.blur;g.fade.value=u.fade;g.flash.value=u.flash;g.vig.value=u.vig;g.grain.value=u.grain;g.ca.value=u.ca;g.sat.value=u.sat;FX.post.comp.render(dt)}else renderer.render(scene,cam)};
+  return FX}

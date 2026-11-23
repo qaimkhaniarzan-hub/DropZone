@@ -1,0 +1,27 @@
+{
+  "name": "drop-zone",
+  "version": "1.0.0",
+  "description": "DROP ZONE - desktop build",
+  "main": "electron/main.js",
+  "author": "you",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "three": "0.170.0",
+    "@dimforge/rapier3d-compat": "0.14.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.dropzone.game",
+    "productName": "DROP ZONE",
+    "files": ["electron/**", "game/**", "package.json"],
+    "win": { "target": "portable" },
+    "directories": { "output": "dist" }
+  }
+}
