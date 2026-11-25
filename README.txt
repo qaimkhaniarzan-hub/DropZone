@@ -1,10 +1,20 @@
-DROP ZONE - plain browser version (no EXE, no Electron)
+DROP ZONE
 
-1. Put buggy.glb in this folder (next to index.html).
-2. Double-click PLAY.bat  (needs Python installed; it opens your browser at http://localhost:8000).
-   Or by hand:  python serve.py   then open http://localhost:8000
-3. Needs internet (three.js and Rapier load from a CDN). Keep the black PLAY window open while playing.
+Run: double-click PLAY.bat (needs Python and internet for three.js / Rapier from the CDN), keep its window open.
 
-Keys: W/S gas/brake-reverse  A/D steer  Space handbrake  LMB or F machine gun  Q/E dodge-hop
-      C camera  R checkpoint  M mute
-Tuning: the car's handling is the VehicleSim line in js/main.js (mu, rearGrip, steerMax, steerRate, assist ...).
+Folders
+  css/                  style sheet
+  js/                   game code (main, vehicle, world, enemies, heist, train, hud, models, fx, audio, core)
+  assets/models/player  buggy.glb + README (wheel and turret node names)
+  assets/models/enemies one folder per enemy: rammer, buggy, technical, tank, truck (model.glb each)
+  assets/models/turret_sentry  facility sentry (model.glb)
+  assets/audio          sound files, list in docs/AUDIO_NEEDED.md
+  docs/                 audio list
+
+Keys: W/S gas/brake, A/D steer, Space handbrake, LMB or F gun, Q/E dodge-hop, C camera, R checkpoint, M mute, P or Esc pause
+
+Mission order
+  1. Reverse out of the hovering C-17
+  2. Drive north; at the siding a supply train pulls out - catch its last car and match its speed for 4 s to get the door codes
+  3. Facility heist: shoot the gate generators, hack the terminal, shoot the vault lock, take the core
+  4. Escape within 20 s, then jump the cliff onto the extraction plane (only reachable at full throttle)

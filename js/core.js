@@ -3,11 +3,19 @@ export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,rn
 export const sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 export const angLerp=(a,b,t)=>{const d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*t};
 export const $=id=>document.getElementById(id);
-// winding desert road from the landing pad to the facility, then dead straight to the cliff
 export function roadX(z){return 70*Math.sin(z*.0042)*sm(-80,-380,z)*(1-sm(Z.fac+380,Z.fac+140,z))*(1-sm(Z.fac-60,Z.fac-260,z))}
+export const trackX=z=>roadX(z)-34;
+const DA=.52,DB=.74,DCA=Math.cos(DA),DSA=Math.sin(DA),DCB=Math.cos(DB),DSB=Math.sin(DB);
+const duneProfile=t=>t<.7?Math.pow(t/.7,1.25):Math.pow(1-(t-.7)/.3,1.7);
+function dunes(x,z){
+  const w1=26*Math.sin(x*.0057+z*.0021)+14*Math.sin(x*.012-z*.0049),u1=(x*DCA+z*DSA+w1)/210,f1=u1-Math.floor(u1),
+    w2=11*Math.sin(x*.019+z*.008),u2=(x*DCB+z*DSB+w2)/105,f2=u2-Math.floor(u2),
+    m=.62+.38*Math.sin(x*.0023-z*.0031+1.3),
+    r=.45*Math.sin((x*.9-z*.4)*.52)+.3*Math.sin((x*.3+z*.8)*.77);
+  return 10*m*duneProfile(f1)+2.6*duneProfile(f2)+r*.2}
 export function terrain(x,z){
-  const rm=1-sm(8,22,Math.abs(x-roadX(z))),a=1-.85*rm;
-  let h=5.5+(3*Math.sin(z*.045+x*.02)+1.4*Math.sin(z*.11-x*.03)+1*Math.sin(x*.05+z*.017))*a;
+  const rm=1-sm(8,22,Math.abs(x-roadX(z))),tz=sm(-240,-300,z)*(1-sm(-1280,-1340,z)),tm=(1-sm(7,17,Math.abs(x-trackX(z))))*tz,a=1-.85*Math.max(rm,tm);
+  let h=5.5+dunes(x,z)*a;
   const f=Math.max(1-sm(110,200,Math.max(Math.abs(x),Math.abs(z-Z.fac))),sm(Z.plateau+70,Z.plateau,z));
   h=lerp(h,8,f);h=lerp(h,PADH,1-sm(70,140,Math.max(Math.abs(x)*.6,Math.abs(z-45))));
   h+=3.5*Math.pow(clamp((-2230-z)/70,0,1),1.6);

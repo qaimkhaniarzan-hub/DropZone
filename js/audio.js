@@ -1,4 +1,3 @@
-// audio.js - optional samples from ./audio/, with synth fallbacks. Engine is driven by the real rpm/throttle from the vehicle sim.
 export function createAudio(ui){
   let AC,mus,sfx,nb,mood=null,synthOn=true,step=0,nextT=0,cur=null,eng={},loops={};const A={SB:{}};
   const WANT=["engine_loop","dirt_loop","ramp_hydraulic","explosion_large","explosion_small","cannon","machinegun","impact_metal","land_thud","alarm_loop","radio_click","checkpoint","jet_interior","plane_flyby","music_intro","music_drive","music_infil","music_escape","music_final"];
@@ -9,16 +8,15 @@ export function createAudio(ui){
   A.init=async()=>{if(AC)return;AC=new(window.AudioContext||window.webkitAudioContext)();const m=AC.createGain();m.gain.value=.75;m.connect(AC.destination);
     mus=AC.createGain();mus.gain.value=.5;mus.connect(m);sfx=AC.createGain();sfx.gain.value=.9;sfx.connect(m);A.master=m;
     nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-    // synth engine: saw + square sub through a lowpass, firing frequency follows rpm
     const lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=500;const g=AC.createGain();g.gain.value=0;
     const o1=AC.createOscillator(),o2=AC.createOscillator(),o3=AC.createOscillator();o1.type="sawtooth";o2.type="square";o3.type="triangle";[o1,o2,o3].forEach(o=>{o.connect(lp);o.start()});lp.connect(g);g.connect(sfx);eng={o1,o2,o3,lp,g};
     const rs=AC.createBufferSource();rs.buffer=nb;rs.loop=true;const wl=AC.createBiquadFilter();wl.frequency.value=900;const wg=AC.createGain();wg.gain.value=0;rs.connect(wl);wl.connect(wg);wg.connect(sfx);rs.start();loops.wind={g:wg,f:wl};
     const rs2=AC.createBufferSource();rs2.buffer=nb;rs2.loop=true;const rl=AC.createBiquadFilter();rl.frequency.value=170;const rg=AC.createGain();rg.gain.value=0;rs2.connect(rl);rl.connect(rg);rg.connect(sfx);rs2.start();loops.rumble={g:rg};
     nextT=AC.currentTime+.1;setInterval(sched,40);
-    A.loading=(async()=>{let n=0;await Promise.all(WANT.map(async nm=>{for(const ext of["mp3","ogg","wav"]){try{const r=await fetch(`./audio/${nm}.${ext}`);if(!r.ok)continue;A.SB[nm]=await AC.decodeAudioData(await r.arrayBuffer());n++;return}catch(e){}}}));
+    A.loading=(async()=>{let n=0;await Promise.all(WANT.map(async nm=>{for(const ext of["mp3","ogg","wav"]){try{const r=await fetch(`./assets/audio/${nm}.${ext}`);if(!r.ok)continue;A.SB[nm]=await AC.decodeAudioData(await r.arrayBuffer());n++;return}catch(e){}}}));
     ui.status(`audio samples found: ${n}/${WANT.length} (missing ones use built-in synth)`);
     for(const k of["engine_loop","dirt_loop","jet_interior"])if(A.SB[k])loops[k]=play(k,0,1,true);
-    const m2=mood;mood=null;A.setMood(m2)})()};   // samples load in the background; the game starts immediately
+    const m2=mood;mood=null;A.setMood(m2)})()};
   function play(nm,vol=1,rate=1,loop=false,dest){const b=A.SB[nm];if(!b||!AC)return null;const s=AC.createBufferSource();s.buffer=b;s.loop=loop;s.playbackRate.value=rate;const g=AC.createGain();g.gain.value=vol;s.connect(g);g.connect(dest||sfx);s.start();return{s,g}}
   function tone(f,t,d,type,vol,dest,cut=4000){const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();o.type=type;o.frequency.value=f;fl.frequency.value=cut;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(fl);fl.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.05)}
   function noise(t,d,vol,hp,dest){const s=AC.createBufferSource();s.buffer=nb;const f=AC.createBiquadFilter();f.type=hp?"highpass":"lowpass";f.frequency.value=hp||500;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(dest);s.start(t);s.stop(t+d)}
@@ -36,8 +34,7 @@ export function createAudio(ui){
   A.beep=f=>{if(AC)tone(f,AC.currentTime,.14,"square",.1,sfx)};
   A.door=()=>{if(!AC||play("ramp_hydraulic",.8))return;noise(AC.currentTime,4,.16,0,sfx);tone(60,AC.currentTime,4,"sawtooth",.05,sfx,200)};
   A.cp=()=>{if(AC&&!play("checkpoint",.6))A.beep(660)};A.flyby=()=>{if(AC&&!play("plane_flyby",.8)){noise(AC.currentTime,5,.35,0,sfx)}};
-  A.suspend=()=>AC&&(AC.state==="running"?AC.suspend():AC.resume());
-  // per-frame: rpm 1000..7000, throttle 0..1, speed m/s, grounded, slip 0..1, bay (inside C-17)
+  A.pause=on=>{if(AC)on?AC.suspend():AC.resume()};A.mute=()=>{if(A.master)A.master.gain.value=A.master.gain.value>0?0:.75};
   A.engine=(rpm,thr,speed,gnd,slip,bay,drive)=>{if(!AC)return;const t=AC.currentTime,f=rpm/60*2;
     if(A.SB.engine_loop&&loops.engine_loop){loops.engine_loop.g.gain.setTargetAtTime(drive?.3+thr*.35:0,t,.05);loops.engine_loop.s.playbackRate.setTargetAtTime(.5+rpm/4200,t,.05);eng.g.gain.setTargetAtTime(0,t,.05)}
     else{eng.o1.frequency.setTargetAtTime(f,t,.03);eng.o2.frequency.setTargetAtTime(f*.5,t,.03);eng.o3.frequency.setTargetAtTime(f*2,t,.03);eng.lp.frequency.setTargetAtTime(350+rpm*.35+thr*900,t,.04);eng.g.gain.setTargetAtTime(drive?.06+thr*.07:0,t,.05)}

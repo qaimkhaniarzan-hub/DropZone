@@ -1,60 +1,51 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DROP ZONE</title>
-<style>
-html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Segoe UI",Arial,sans-serif;color:#fff}
-canvas#gl{display:block}
-.lb{position:fixed;left:0;right:0;height:0;background:#000;transition:height 1s;z-index:6}
-#lbt{top:0}#lbb{bottom:0}body.cine .lb{height:11vh}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:4;text-shadow:0 0 6px #000}
-.gm{transition:opacity .6s}body.cine .gm{opacity:0}
-#radar{position:absolute;left:22px;bottom:22px;border-radius:50%;border:3px solid #fff8;width:150px;height:150px}
-#bars{position:absolute;left:190px;bottom:26px;width:200px}
-.bar{height:9px;background:#0008;margin-top:6px;border:1px solid #fff5}.bar i{display:block;height:100%;width:100%}
-#hp i{background:#5ec86a}#rpm i{background:#e6b83a}#heat i{background:#ff9a3a}#dgb i{background:#5ab8ff}
-#xh{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #fff9;border-radius:50%;display:none;box-shadow:0 0 6px #0008}#xh:after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#fff;border-radius:50%}#xh.t{border-color:#ff4a3a;box-shadow:0 0 10px #f33}
-#obj{position:absolute;right:26px;top:22px;text-align:right;font-weight:700;font-size:18px;line-height:1.5}
-#obj small{display:block;font-weight:400;font-size:14px;opacity:.85}
-#timer{font-size:44px;color:#ffcf5a;font-variant-numeric:tabular-nums}#timer small{font-size:12px;letter-spacing:2px;display:block;color:#fff}
-#speed{position:absolute;right:26px;bottom:22px;font-size:40px;font-weight:700;text-align:right;line-height:1}
-#speed small{font-size:13px;display:block;opacity:.7;margin-top:4px;font-weight:400}#speed b{color:#ffd27a;font-size:22px}
-#sub{position:absolute;left:10%;right:10%;bottom:15vh;text-align:center;font-size:21px;font-weight:600;text-shadow:0 0 8px #000,0 0 3px #000;transition:bottom 1s}
-body.cine #sub{bottom:13vh}
-#msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;transition:opacity .8s;font-size:64px;font-weight:800;letter-spacing:6px;text-shadow:0 0 18px #000}
-#msg small{font-size:20px;letter-spacing:2px;font-weight:500;margin-top:10px}
-#msg.on{opacity:1}#msg.bad{color:#e8493c}#msg.good{color:#f2c94c}
-#lower{position:absolute;left:8vw;bottom:24vh;opacity:0;transform:translateX(-30px);transition:all .9s;border-left:4px solid #ffd27a;padding:4px 16px}
-#lower.on{opacity:1;transform:none}#lower b{display:block;font-size:30px;letter-spacing:4px}#lower span{font-size:15px;opacity:.85;letter-spacing:2px}
-#prompt{display:none;position:absolute;left:0;right:0;bottom:24vh;text-align:center;font-size:24px;font-weight:700;color:#ffd27a;animation:bl 1s infinite alternate}
-@keyframes bl{to{opacity:.35}}
-#hit{position:absolute;inset:0;box-shadow:inset 0 0 160px 40px #f00;opacity:0}
-#brief{position:absolute;left:5vw;top:15vh;width:340px;background:#000a;border-left:4px solid #ffd27a;padding:14px 18px;font-size:15px;line-height:1.55;opacity:0;transition:opacity .8s}
-#brief h3{margin:0 0 6px;color:#ffd27a;letter-spacing:2px}
-#title{position:fixed;inset:0;z-index:9;background:radial-gradient(#4a2a10cc,#120905ee);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-#title h1{font-size:76px;letter-spacing:10px;margin:0;text-shadow:0 0 24px #f90}
-#title p{max-width:660px;opacity:.88;line-height:1.5}
-#title button{font-size:20px;font-weight:700;margin:6px;padding:12px 28px;border:2px solid #ffd27a;background:#0006;color:#ffd27a;cursor:pointer}
-#title button.sel{background:#ffd27a;color:#000}#title button:disabled{opacity:.4}
-#nm{font-size:22px;padding:10px 14px;width:260px;text-align:center;background:#0008;border:2px solid #ffd27a;color:#fff;margin:6px}
-#st{font-size:12px;opacity:.6;white-space:pre-line;margin-top:10px}
-</style></head><body>
+<link rel="stylesheet" href="./css/style.css">
+</head><body>
 <canvas id="gl"></canvas>
 <div class="lb" id="lbt"></div><div class="lb" id="lbb"></div>
 <div id="hud">
   <div id="hit"></div>
-  <canvas id="radar" class="gm" width="150" height="150"></canvas>
-  <div id="bars" class="gm"><div class="bar" id="hp"><i></i></div><div class="bar" id="rpm"><i></i></div><div class="bar" id="heat"><i></i></div><div class="bar" id="dgb"><i></i></div></div>
+  <div id="topleft" class="gm"><div id="lives"></div><div id="stat">KILLS <b id="kills">0</b>TIME <b id="clock">0:00</b></div></div>
+  <div id="timer" class="gm"></div>
+  <div id="obj" class="gm"><span id="objt"></span><small id="objd"></small><div class="bar" id="hbar"><i></i></div></div>
+  <div id="botleft" class="gm">
+    <canvas id="radar" width="150" height="150"></canvas>
+    <div id="bars">
+      <div class="row"><span>ARMOR</span><div class="bar" id="hp"><i></i></div><b id="hpv">100</b></div>
+      <div class="row"><span>GUN HEAT</span><div class="bar" id="heat"><i></i></div><b></b></div>
+      <div class="row"><span>DODGE</span><div class="bar" id="dgb"><i></i></div><b></b></div>
+    </div>
+  </div>
+  <div id="gauge" class="gm">
+    <svg viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="97" fill="rgba(8,10,12,.62)" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
+      <path id="rpmBg" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7"/>
+      <path id="rpmArc" fill="none" stroke="#e6b83a" stroke-width="7" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+      <g id="ticks"></g>
+      <g id="needle"><line x1="100" y1="100" x2="166" y2="100" stroke="#ff5a3a" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="#222" stroke="#ff5a3a" stroke-width="2"/></g>
+    </svg>
+    <div id="digi"><b id="spd">0</b><small>KM/H</small></div>
+    <div id="gearbox">GEAR<b id="gear">1</b></div>
+  </div>
   <div id="xh"></div>
-  <div id="obj" class="gm"><span id="objt"></span><small id="objd"></small><div id="timer"></div></div>
-  <div id="speed" class="gm"><span id="spd">0</span><small>KM/H &nbsp; GEAR <b id="gear">1</b></small></div>
-  <div id="brief"><h3>MISSION BRIEFING</h3>1. Reverse out of the C-17<br>2. Cross the desert to the Meridian facility<br>3. Steal the Helios core from the hangar<br>4. Escape before it detonates<br>5. Hit the cliff ramp and jump onto the extraction plane</div>
+  <div id="brief"><h3>MISSION BRIEFING</h3>1. Reverse out of the C-17<br>2. Cross the desert to the Meridian facility<br>3. Shoot the gate generators<br>4. Hack the terminal in the yard<br>5. Shoot the vault lock, grab the Helios core<br>6. Escape before it detonates<br>7. Jump the cliff onto the extraction plane</div>
   <div id="lower"></div><div id="sub"></div><div id="prompt"></div><div id="msg"></div>
 </div>
+<div id="pause"><div class="pbox">
+  <h2>PAUSED</h2>
+  <button id="pResume">RESUME</button>
+  <button id="pRestart">RESTART FROM CHECKPOINT</button>
+  <button id="pMute">MUTE / UNMUTE</button>
+  <button id="pQuit">QUIT TO TITLE</button>
+  <div class="pkeys"><b>W/S</b> gas / brake-reverse · <b>A/D</b> steer · <b>SPACE</b> handbrake<br><b>LMB / F</b> machine gun · <b>Q / E</b> dodge-hop · <b>C</b> camera<br><b>R</b> checkpoint · <b>M</b> mute · <b>P / ESC</b> pause</div>
+</div></div>
 <div id="title">
   <h1>DROP ZONE</h1>
-  <p>Theme: <b>Bounce Back!</b> Reverse out of a hovering C-17, fight across the desert, steal the core, blow the base, and jump onto the extraction plane.</p>
+  <p>Theme: <b>Bounce Back!</b> Reverse out of a hovering C-17, fight across the desert, pull off the Meridian heist, blow the base, and jump onto the extraction plane.</p>
   <input id="nm" maxlength="14" placeholder="Enter your name" autocomplete="off">
-  <div><button id="bE" class="sel">EASY – respawn at checkpoints</button><button id="bH">HARD – restart from the start</button></div>
-  <p><b>W</b> throttle &nbsp; <b>S</b> brake / reverse &nbsp; <b>A/D</b> steer &nbsp; <b>SPACE</b> handbrake (skips cutscene) &nbsp; <b>LMB / F</b> machine gun &nbsp; <b>Q / E</b> dodge-hop &nbsp; <b>C</b> camera &nbsp; <b>R</b> checkpoint &nbsp; <b>M</b> mute &nbsp; <b>F11</b> fullscreen &nbsp; · gamepad supported<br>Loose, slidey tyres – use the handbrake to flick the tail. Ram, PIT or shoot the enemy. A red laser means a turret is locking you: it fires where you WILL be, so sidestep (Q/E), change speed, or get behind cover.</p>
+  <div><button id="bE" class="sel">EASY – 3 lives, checkpoints</button><button id="bH">HARD – 1 life, restart from the start</button></div>
+  <p><b>W</b> throttle &nbsp; <b>S</b> brake / reverse &nbsp; <b>A/D</b> steer &nbsp; <b>SPACE</b> handbrake &nbsp; <b>LMB / F</b> machine gun &nbsp; <b>Q / E</b> dodge-hop &nbsp; <b>C</b> camera &nbsp; <b>R</b> checkpoint &nbsp; <b>M</b> mute &nbsp; <b>P / ESC</b> pause<br>A red laser means a turret is locking you: it fires where you will be, so sidestep (Q/E), change speed, or get behind cover.</p>
   <button id="go" disabled>LOADING…</button><div id="build" style="opacity:.5;font-size:12px;margin-top:6px"></div><div id="st"></div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>

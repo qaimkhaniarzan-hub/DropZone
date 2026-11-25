@@ -1,5 +1,4 @@
 import {clamp,lerp,rnd} from './core.js';
-// Post-processing (bloom, grade, speed blur, grain, vignette), GPU-cheap particle system, explosions, lens flare.
 export async function initFX(ctx){
   const {THREE,scene,renderer,cam}=ctx,FX={};
   const tex=(fn,s=64)=>{const c=document.createElement("canvas");c.width=c.height=s;fn(c.getContext("2d"),s);const t=new THREE.CanvasTexture(c);return t};
@@ -21,7 +20,6 @@ export async function initFX(ctx){
       const a=this.geo.attributes;a.position.needsUpdate=a.color.needsUpdate=a.size.needsUpdate=a.alpha.needsUpdate=true}}
   FX.dust=new Particles(900,false);FX.fire=new Particles(500,true);
   FX.resize=()=>{const h=renderer.getSize(new THREE.Vector2()).y;FX.dust.pts.material.uniforms.scale.value=FX.fire.pts.material.uniforms.scale.value=h*.9};FX.resize();
-  // wheel dust / dirt roost for any VehicleSim
   FX.wheelDust=(sim,dt)=>{for(let i=0;i<sim.n;i++){if(!sim.contact[i])continue;const sp=sim.speed,sl=sim.slip[i];const amt=Math.min(1,(sp/70)*.45+Math.max(0,sl-.1)*.9);if(amt<.14||Math.random()>amt*dt*24)continue;
     const c=sim.cp[i],f=sim.frame().f,j=Math.random();FX.dust.emit(c.x+rnd(-.2,.2),c.y+.15,c.z+rnd(-.2,.2),-f.x*sp*.12+rnd(-1,1),rnd(.8,2.6)+sl*2,-f.z*sp*.12+rnd(-1,1),rnd(.35,.8)*(1+sl*.6),rnd(.6,1.1),{r:.82,g:.7,b:.52,grow:2.2,drag:1.8,grav:-.4,alpha:.06+amt*.1})}};
   FX.explode=(x,y,z,s=8)=>{for(let i=0;i<s*5;i++){const a=rnd(0,6.28),e=rnd(-.2,1),sp=rnd(.4,1)*s*1.6;FX.fire.emit(x,y,z,Math.cos(a)*sp*(1-e*.4),e*sp+s*.3,Math.sin(a)*sp*(1-e*.4),rnd(.5,1.2)*s*.35,rnd(.5,1.1),{r:1,g:rnd(.35,.7),b:.12,grow:1.2,drag:2.2,grav:2,alpha:.9})}
@@ -34,11 +32,9 @@ export async function initFX(ctx){
   FX.flame=(x,y,z,s=2)=>FX.fire.emit(x+rnd(-1,1),y,z+rnd(-1,1),rnd(-1,1),rnd(3,7),rnd(-1,1),s*rnd(.6,1.2),rnd(.5,1),{r:1,g:rnd(.3,.6),b:.1,grow:1,drag:1,grav:-1,alpha:.8});
   FX.update=dt=>{FX.dust.update(dt);FX.fire.update(dt);FX.flash.intensity*=Math.exp(-7*dt);
     for(let i=FX.rings.length-1;i>=0;i--){const r=FX.rings[i];r.t+=dt;const k=r.t/.7;r.m.scale.setScalar(1+k*r.s*7);r.m.material.opacity=Math.max(0,.7*(1-k));if(k>=1){scene.remove(r.m);FX.rings.splice(i,1)}}};
-  // sun lens flare
   try{const {Lensflare,LensflareElement}=await import("three/addons/objects/Lensflare.js");const lf=new Lensflare(),t1=tex((g,s)=>{const gr=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);gr.addColorStop(0,"rgba(255,245,220,1)");gr.addColorStop(.2,"rgba(255,200,120,.6)");gr.addColorStop(1,"rgba(255,160,60,0)");g.fillStyle=gr;g.fillRect(0,0,s,s)},256),
     t2=tex((g,s)=>{g.strokeStyle="rgba(255,190,110,.6)";g.lineWidth=3;g.beginPath();g.arc(s/2,s/2,s*.4,0,6.28);g.stroke()},128);
     lf.addElement(new LensflareElement(t1,420,0,new THREE.Color(1,.85,.6)));lf.addElement(new LensflareElement(t2,90,.45));lf.addElement(new LensflareElement(t2,160,.7,new THREE.Color(.6,.8,1)));lf.addElement(new LensflareElement(t1,50,1));ctx.sunLight.add(lf)}catch(e){}
-  // post chain
   FX.post=null;FX.u={blur:0,fade:0,flash:0,vig:.34,grain:.02,ca:.0006,sat:1.12};
   if(!ctx.headless){try{
     const [{EffectComposer},{RenderPass},{UnrealBloomPass},{ShaderPass},{OutputPass}]=await Promise.all(["EffectComposer","RenderPass","UnrealBloomPass","ShaderPass","OutputPass"].map(n=>import(`three/addons/postprocessing/${n}.js`)));
@@ -51,8 +47,8 @@ export async function initFX(ctx){
       void main(){vec2 c=vUv-.5;float d=length(c);vec3 col=vec3(0.);
         float b=blur*.045;for(int i=0;i<8;i++){float k=1.-b*float(i)/8.*(0.3+d*2.);vec2 uv=c*k+.5;vec2 o=c*ca*(1.+d*4.);col+=vec3(texture2D(tDiffuse,uv+o).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-o).b);}col/=8.;
         float l=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(l),col,sat);
-        col=mix(col*vec3(.97,1.0,1.03),col*vec3(1.05,1.0,.93),smoothstep(.1,.9,l));            // faint teal shadows, warm highlights
-        col=clamp(col,0.,1.);col=col*col*(3.-2.*col)*.25+col*.75;                                                     // soft contrast
+        col=mix(col*vec3(.97,1.0,1.03),col*vec3(1.05,1.0,.93),smoothstep(.1,.9,l));
+        col=clamp(col,0.,1.);col=col*col*(3.-2.*col)*.25+col*.75;
         col*=1.-vig*smoothstep(.25,.85,d*1.25);col+=(h(vUv*1000.)-.5)*grain;
         col=mix(col,vec3(1.),flash);col*=1.-fade;gl_FragColor=vec4(col,1.);}`});
     comp.addPass(new OutputPass());comp.addPass(grade);FX.post={comp,grade,bloom};
