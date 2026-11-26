@@ -17,23 +17,28 @@ export function buildWorld(ctx){
    const P=geo.attributes.position,C=new Float32Array(P.count*3);
    for(let i=0;i<P.count;i++)P.setY(i,terrain(P.getX(i),P.getZ(i)));
    geo.computeVertexNormals();
-   const N=geo.attributes.normal,SX=.484,SY=.659,SZ=.575;
+   const N=geo.attributes.normal,SD=ctx.sunDir,SX=SD.x,SY=SD.y,SZ=SD.z;
    for(let i=0;i<P.count;i++){
-    const x=P.getX(i),z=P.getZ(i),h=P.getY(i),ndl=clamp(N.getX(i)*SX+N.getY(i)*SY+N.getZ(i)*SZ,0,1),k=sm(.1,.8,ndl),
+    const x=P.getX(i),z=P.getZ(i),h=P.getY(i),ndl=clamp(N.getX(i)*SX+N.getY(i)*SY+N.getZ(i)*SZ,0,1),k=sm(0,.6,ndl),
      n=.5+.5*Math.sin(x*.07+z*.05)*Math.sin(z*.031-x*.02),n2=.5+.5*Math.sin(x*.31+z*.23);
-    let c=[lerp(.66,.9,k)-.05*n+.02*n2,lerp(.4,.65,k)-.05*n+.015*n2,lerp(.22,.4,k)-.04*n];
+    let c=[lerp(.5,1,k)-.05*n+.03*n2,lerp(.36,.7,k)-.05*n+.015*n2,lerp(.44,.38,k)-.04*n];
+   const slv=1-N.getY(i);if(slv>.16){const rk=sm(.16,.6,slv)*.85;c=[lerp(c[0],.34,rk),lerp(c[1],.31,rk),lerp(c[2],.28,rk)]}
     const rd=Math.abs(x-roadX(z));if(rd<9)c=c.map((v,j)=>lerp([.42,.35,.28][j],v,sm(6,9,rd)));
     if(h<-20)c=[.38,.22,.16];else if(Math.max(Math.abs(x),Math.abs(z-Z.fac))<100)c=[.46,.45,.43];else if(z<Z.plateau+60&&z>Z.cliff)c=c.map((v,j)=>lerp(v,[.62,.5,.38][j],.6));
-    C.set(c,i*3)}
+    C.set(c.map(v=>clamp(v,0,1)),i*3)}
    geo.setAttribute("color",new THREE.BufferAttribute(C,3));
-   const tex=canvasTex(256,256,(g,w,h)=>{g.fillStyle="#fff";g.fillRect(0,0,w,h);for(let i=0;i<7000;i++){const v=190+Math.random()*65|0;g.fillStyle=`rgba(${v},${v},${v},.55)`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}},700,700);
-   const uv=new THREE.BufferAttribute(new Float32Array(P.count*2),2);for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)/4,P.getZ(i)/4);geo.setAttribute("uv",uv);tex.repeat.set(1,1);
-   const g=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,map:tex,bumpMap:tex,bumpScale:1.4,roughness:1}));g.receiveShadow=true;scene.add(g);W.ground=g}
+   const tex=canvasTex(512,512,(g,w,h)=>{
+     g.fillStyle="#d9d3c6";g.fillRect(0,0,w,h);
+     for(let i=0;i<170;i++){const x=Math.random()*w,y=Math.random()*h,r=10+Math.random()*54,v=196+Math.random()*59|0,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${v},${v-3},${v-9},.4)`);gr.addColorStop(1,`rgba(${v},${v-3},${v-9},0)`);g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+     for(let i=0;i<12000;i++){const v=180+Math.random()*70|0,s=1+Math.random()*1.6;g.fillStyle=`rgba(${v},${v},${v},${(.05+Math.random()*.16).toFixed(3)})`;g.fillRect(Math.random()*w,Math.random()*h,s,s)}
+   },700,700);
+   const uv=new THREE.BufferAttribute(new Float32Array(P.count*2),2);for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)/10,P.getZ(i)/10);geo.setAttribute("uv",uv);tex.repeat.set(1,1);
+   const g=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,map:tex,bumpMap:tex,bumpScale:.45,roughness:.96,metalness:0}));g.receiveShadow=true;scene.add(g);W.ground=g}
   const ok=(x,z,m=14)=>Math.abs(x-roadX(z))>m&&Math.max(Math.abs(x),Math.abs(z-Z.fac))>115&&Math.hypot(x*.6,z-45)>85&&z>Z.cliff+20&&!(z<-240&&z>-1345&&Math.abs(x-trackX(z))<14);
   {const rg=new THREE.IcosahedronGeometry(1,1),pos=rg.attributes.position;for(let i=0;i<pos.count;i++)pos.setXYZ(i,pos.getX(i)*(1+.25*Math.sin(i*12.9)),pos.getY(i)*.7,pos.getZ(i)*(1+.2*Math.cos(i*7.1)));rg.computeVertexNormals();
    const N=520,im=new THREE.InstancedMesh(rg,mat(0x8a735a,{roughness:1}),N),d=new THREE.Object3D();let k=0,col=new THREE.Color();
    for(let t=0;t<4000&&k<N;t++){const x=rnd(-600,600),z=rnd(-2250,120);if(!ok(x,z,9))continue;const big=Math.random()<.1,s=big?rnd(2.2,5):rnd(.3,1.4),y=terrain(x,z);
-    d.position.set(x,y+s*.25,z);d.rotation.set(rnd(0,3),rnd(0,6),rnd(0,3));d.scale.set(s*rnd(.9,1.5),s,s*rnd(.9,1.4));d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k,col.setHSL(.08,.25,rnd(.3,.5)));k++;
+    d.position.set(x,y+s*.25,z);d.rotation.set(rnd(0,3),rnd(0,6),rnd(0,3));d.scale.set(s*rnd(.9,1.5),s,s*rnd(.9,1.4));d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k,col.setHSL(.04,.5,rnd(.28,.46)));k++;
     if(big)world.createCollider(RAPIER.ColliderDesc.ball(s*.85).setTranslation(x,y,z).setFriction(.6))}
    im.count=k;im.castShadow=im.receiveShadow=true;scene.add(im);
    const sg=new THREE.ConeGeometry(.6,1.1,5),sh=new THREE.InstancedMesh(sg,mat(0x6b6a3e,{roughness:1}),420);k=0;
@@ -123,6 +128,31 @@ export function buildWorld(ctx){
   {const hp=new THREE.Mesh(new THREE.CircleGeometry(11,40),mat(0x3a3d42));hp.rotation.x=-Math.PI/2;hp.position.set(-55,B+.1,F-60);scene.add(hp);const ring=new THREE.Mesh(new THREE.RingGeometry(9,10,40),mat(0xe8e0b0));ring.rotation.x=-Math.PI/2;ring.position.set(-55,B+.14,F-60);scene.add(ring)}
   {const g=new THREE.Group();g.position.set(62,B+6,F+8);scene.add(g);cyl(1.2,6,0x777c82,0,3,0,g);const dish=new THREE.Group();dish.position.y=6.5;g.add(dish);
    const d=new THREE.Mesh(new THREE.SphereGeometry(7,24,12,0,Math.PI*2,0,.7),mat(0xdcdfe2,{side:THREE.DoubleSide,metalness:.4}));d.rotation.x=-1.0;d.castShadow=true;dish.add(d);box(.3,.3,7,0x555,0,3.4,-3,dish);W.spin.push({o:dish,s:.35})}
+  {// distant mesas for horizon depth
+   const MN=70,im=new THREE.InstancedMesh(new THREE.CylinderGeometry(.6,1,1,9),mat(0xffffff,{roughness:1}),MN),d=new THREE.Object3D(),col=new THREE.Color();let k=0;
+   for(let t=0;t<6000&&k<MN;t++){const a=rnd(0,6.283),r=rnd(780,1300),x=Math.cos(a)*r*1.25,z=-1000+Math.sin(a)*r;
+     if(Math.abs(x)>1350||z<-2650||z>350||(Math.abs(x)<700&&z>-2300&&z<200))continue;
+     const y=terrain(x,z);if(y<-5)continue;const h=rnd(25,90),s=rnd(30,70);
+     d.position.set(x,y+h/2-4,z);d.rotation.set(0,0,0);d.scale.set(s,h,s);d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k,col.setHSL(rnd(.02,.07),rnd(.4,.7),rnd(.45,.62)));k++}
+   im.count=k;scene.add(im)}
+  {// burnt-out wrecks, oil drums and rolling tumbleweeds across the flats
+   const bodyC=[0x8a4a2a,0x2f5d8a,0x5d5a52],wh=mat(0x161616,{roughness:1}),glass=mat(0x1d2a33,{roughness:.2,metalness:.5}),
+     dr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.45,.45,1.1,10),mat(0xffffff,{roughness:.6,metalness:.3}),70),dd=new THREE.Object3D(),dc=new THREE.Color(),DC=[0xc0392b,0x2f6fb0,0xe0a020,0x3a8a4a];
+   let nd=0,nw=0;
+   for(let t=0;t<2000&&nd<70;t++){const z=rnd(-2150,60),x=roadX(z)+(Math.random()<.5?-1:1)*rnd(16,120);if(!ok(x,z,14))continue;
+     dd.position.set(x,terrain(x,z)+.55,z);dd.rotation.set(0,0,0);dd.scale.set(1,1,1);dd.updateMatrix();dr.setMatrixAt(nd,dd.matrix);dr.setColorAt(nd,dc.setHex(DC[nd%4]));nd++}
+   dr.count=nd;dr.castShadow=true;scene.add(dr);
+   for(let t=0;t<1500&&nw<22;t++){const z=rnd(-2150,60),x=roadX(z)+(Math.random()<.5?-1:1)*rnd(24,130);if(!ok(x,z,20))continue;nw++;
+     const y=terrain(x,z),rot=rnd(0,6.283),g=new THREE.Group();
+     g.position.set(x,y-.05,z);g.rotation.set(0,rot,0);scene.add(g);
+     box(2.1,.9,4.2,mat(bodyC[nw%3],{roughness:.7,metalness:.2}),0,1.05,0,g);box(1.9,.75,2.2,glass,0,1.85,-.2,g);
+     for(const[sx,sz]of[[-1.1,-1.4],[1.1,-1.4],[-1.1,1.4],[1.1,1.4]])cyl(.45,.35,wh,sx,.45,sz,g,12).rotation.z=Math.PI/2;
+     world.createCollider(RAPIER.ColliderDesc.cuboid(1.1,.9,2.3).setTranslation(x,y+1,z).setRotation({x:0,y:Math.sin(rot/2),z:0,w:Math.cos(rot/2)}).setFriction(.5));
+     W.obs.push({x0:x-2.6,x1:x+2.6,z0:z-3,z1:z+3})}
+   const tg=new THREE.IcosahedronGeometry(1.2,1),tm=mat(0xa57c48,{roughness:1,flatShading:true}),TW=[],wx=.75,wz=.66,ax=new THREE.Vector3(-wz,0,wx);
+   for(let i=0;i<14;i++){const m=new THREE.Mesh(tg,tm),s=rnd(.7,1.4);m.scale.setScalar(s);m.castShadow=true;scene.add(m);TW.push({m,s,x:rnd(-550,550),z:rnd(-2100,0),sp:rnd(2,4.5)})}
+   W.tick=dt=>{for(const t of TW){t.x+=wx*t.sp*dt;t.z+=wz*t.sp*dt;if(t.x>560||t.z>60){t.x=rnd(-560,-300);t.z=rnd(-2150,-900)}
+     t.m.position.set(t.x,terrain(t.x,t.z)+1.2*t.s,t.z);t.m.rotateOnWorldAxis(ax,t.sp*dt/(1.2*t.s))}}}
   W.B=B;W.F=F;
   W.fireSites=[[-62,F+30],[0,F-12],[-62,F-46],[62,F-40],[50,F+32],[-84,F+84],[84,F-84]];
   W.makePlane=(x,y,z)=>{const g=new THREE.Group(),m=0x707a85,d=0x474d55,sk=mat(0x7d8792,{metalness:.35,roughness:.5});
@@ -132,10 +162,16 @@ export function buildWorld(ctx){
     box(84,.9,12,sk,0,9.8,-4,g);box(1,16,9,sk,0,17,26,g);box(24,.9,6,sk,0,25,28,g);
     for(const ex of[-14,-27,14,27]){const e=cyl(1.6,6.5,0x2f343a,ex,7.8,-5,g,16);e.rotation.x=Math.PI/2;const f=new THREE.Mesh(new THREE.CircleGeometry(1.35,16),emis(0xffa24a,1.2));f.position.set(ex,7.8,-8.3);f.rotation.y=Math.PI;g.add(f)}
     for(const sx of[-1,1]){const n=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),emis(sx<0?0xff2020:0x20ff40,3));n.position.set(sx*42,9.8,-4);g.add(n);W.blink.push(n)}
-    const hinge=new THREE.Group();hinge.position.set(0,0,28);box(10,.4,9,d,0,-.2,4.5,hinge);g.add(hinge);g.ramp=hinge;hinge.rotation.x=-1.5;
+    const hazT=W.hazTex||(W.hazTex=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");x.fillStyle="#e2a52a";x.fillRect(0,0,64,64);x.fillStyle="#1c1c1e";for(const o of[-64,0,64]){x.beginPath();x.moveTo(o,64);x.lineTo(o+32,64);x.lineTo(o+96,0);x.lineTo(o+64,0);x.closePath();x.fill()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,4);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t})());
+    const hinge=new THREE.Group();hinge.position.set(0,0,28);box(10,.4,9,new THREE.MeshStandardMaterial({map:hazT,roughness:.6,metalness:.2}),0,-.2,4.5,hinge);g.add(hinge);g.ramp=hinge;hinge.rotation.x=-1.5;
     const L=new THREE.PointLight(0xffa860,55,34);L.position.set(0,7,0);g.add(L);g.bayLight=L;
     const beacon=new THREE.PointLight(0xff2200,0,16);beacon.position.set(0,7.5,-20);g.add(beacon);g.beacon=beacon;
     for(let i=0;i<3;i++)box(2,1.6,2,0x7a6a3a,i%2?-3.4:3.4,.8,-18+i*5,g);
+    // accent band down both flanks, glowing bay strip lights, intake rings and exhaust glow
+    const band=mat(0xc0392b,{roughness:.45,metalness:.3});
+    for(const a of[Math.PI/2,-Math.PI/2]){const b=new THREE.Mesh(new THREE.CylinderGeometry(7.36,7.36,40,28,1,true,a-.08,.16),band);b.rotation.x=Math.PI/2;b.position.set(0,4.2,-2);g.add(b)}
+    for(const sx of[-1,1])box(.25,.25,48,emis(0xffe9b8,1.6),sx*3.2,8.2,0,g);
+    for(const ex of[-14,-27,14,27]){const r=new THREE.Mesh(new THREE.TorusGeometry(1.62,.16,8,20),mat(0x3a3f46,{metalness:.6}));r.position.set(ex,7.8,-8.3);g.add(r);const x=new THREE.Mesh(new THREE.CircleGeometry(1.2,16),emis(0xff8a3a,2.4));x.position.set(ex,7.8,-1.6);g.add(x)}
     g.rotation.order="YXZ";g.position.set(x,y,z);scene.add(g);
     g.pb=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z));g.rb=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z+28));
     const col=(hx,hy,hz,cx,cy,cz,b)=>world.createCollider(RAPIER.ColliderDesc.cuboid(hx,hy,hz).setTranslation(cx,cy,cz).setFriction(1.2),b);

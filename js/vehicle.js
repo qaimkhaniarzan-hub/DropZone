@@ -87,7 +87,7 @@ export class VehicleSim{
         const vlong=dot(vc2,f),vlat=dot(vc2,l),den=Math.max(Math.abs(vlong),4);
         const kap=(this.omega[i]*R-vlong)/den,ta=vlat/den,s=Math.hypot(kap,ta),N=this.load[i];
         if(d.tc>0){if(Td>0&&kap>.16)Td*=clamp(1-(kap-.16)*7,0,1);else if(Td<0&&kap<-.16)Td*=clamp(1-(-kap-.16)*7,0,1)}
-        if(s>1e-6){const sMu=this.surfMu*(isFront?1:d.rearGrip),x=d.pB*s,mu=sMu*Math.sin(d.pC*Math.atan(x-d.pE*(x-Math.atan(x))));
+        if(s>1e-6){const sMu=this.surfMu*(isFront?1:d.rearGrip*(inp.hand?.5:1)),x=d.pB*s,mu=sMu*Math.sin(d.pC*Math.atan(x-d.pE*(x-Math.atan(x))));
           Fx=N*mu*kap/s;Fy=-N*mu*ta/s;Ks=N*sMu*d.pB*d.pC/den}
         const fmax=m4*Math.abs(vlat)/dt*.9;if(Math.abs(Fy)>fmax)Fy=Math.sign(Fy)*fmax;
         Fx-=crr*N*Math.tanh(vlong*2);

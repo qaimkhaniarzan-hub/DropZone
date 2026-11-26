@@ -20,6 +20,7 @@ export function createHeist(ctx,W){
   const metal=mat(0x2f3338,{metalness:.55});
   const gateS=door(30,6,1.4,metal,0,B+3,F+90),gateN=door(30,6,1.4,metal,0,B+3,F-90);
   for(const g of[gateS,gateN]){box(30,.5,1.6,hazard,0,-2.6,0,g.m);box(30,.5,1.6,hazard,0,2.6,0,g.m)}
+for(const g of[gateS,gateN])for(const sx of[-1,1]){const bz=g===gateS?F+90:F-90;box(3.0,1.6,3.0,metal,sx*16.6,B+.8,bz);box(1.5,12,1.5,metal,sx*16.6,B+6.8,bz);for(const t of[.3,.5,.7])box(1.66,.34,1.66,hazard,sx*16.6,B+12*t,bz)}
   const shutter=door(50,14,1.4,mat(0x3b4046,{metalness:.55}),0,B+7,F+18);
   for(let i=0;i<5;i++)box(50,.4,1.6,hazard,0,-6+i*3,0,shutter.m);
   const vault=door(11,5,.8,new THREE.MeshStandardMaterial({color:0xff2a2a,emissive:0xff2a2a,emissiveIntensity:1.2,transparent:true,opacity:.55}),12,B+2.5,F-24);

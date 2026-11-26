@@ -35,17 +35,17 @@ export async function initFX(ctx){
   try{const {Lensflare,LensflareElement}=await import("three/addons/objects/Lensflare.js");const lf=new Lensflare(),t1=tex((g,s)=>{const gr=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);gr.addColorStop(0,"rgba(255,245,220,1)");gr.addColorStop(.2,"rgba(255,200,120,.6)");gr.addColorStop(1,"rgba(255,160,60,0)");g.fillStyle=gr;g.fillRect(0,0,s,s)},256),
     t2=tex((g,s)=>{g.strokeStyle="rgba(255,190,110,.6)";g.lineWidth=3;g.beginPath();g.arc(s/2,s/2,s*.4,0,6.28);g.stroke()},128);
     lf.addElement(new LensflareElement(t1,420,0,new THREE.Color(1,.85,.6)));lf.addElement(new LensflareElement(t2,90,.45));lf.addElement(new LensflareElement(t2,160,.7,new THREE.Color(.6,.8,1)));lf.addElement(new LensflareElement(t1,50,1));ctx.sunLight.add(lf)}catch(e){}
-  FX.post=null;FX.u={blur:0,fade:0,flash:0,vig:.34,grain:.02,ca:.0006,sat:1.12};
+  FX.post=null;FX.u={blur:0,fade:0,flash:0,vig:.34,grain:.02,ca:.0006,sat:1.25};
   if(!ctx.headless){try{
     const [{EffectComposer},{RenderPass},{UnrealBloomPass},{ShaderPass},{OutputPass}]=await Promise.all(["EffectComposer","RenderPass","UnrealBloomPass","ShaderPass","OutputPass"].map(n=>import(`three/addons/postprocessing/${n}.js`)));
     const size=renderer.getSize(new THREE.Vector2()),comp=new EffectComposer(renderer);comp.addPass(new RenderPass(scene,cam));
-    const bloom=new UnrealBloomPass(size,.3,.5,1.0);comp.addPass(bloom);
+    const bloom=new UnrealBloomPass(size,.42,.5,1.0);comp.addPass(bloom);
     const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},blur:{value:0},fade:{value:0},flash:{value:0},vig:{value:.42},grain:{value:.045},ca:{value:.0016},sat:{value:1.08}},
       vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader:`uniform sampler2D tDiffuse;uniform float time,blur,fade,flash,vig,grain,ca,sat;varying vec2 vUv;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+time)*43758.5453);}
       void main(){vec2 c=vUv-.5;float d=length(c);vec3 col=vec3(0.);
-        float b=blur*.045;for(int i=0;i<8;i++){float k=1.-b*float(i)/8.*(0.3+d*2.);vec2 uv=c*k+.5;vec2 o=c*ca*(1.+d*4.);col+=vec3(texture2D(tDiffuse,uv+o).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-o).b);}col/=8.;
+        float b=blur*.07;for(int i=0;i<10;i++){float k=1.-b*float(i)/10.*(0.28+smoothstep(.10,.58,d)*2.3);vec2 uv=c*k+.5;vec2 o=c*ca*(1.+d*4.);col+=vec3(texture2D(tDiffuse,uv+o).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-o).b);}col/=10.;
         float l=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(l),col,sat);
         col=mix(col*vec3(.97,1.0,1.03),col*vec3(1.05,1.0,.93),smoothstep(.1,.9,l));
         col=clamp(col,0.,1.);col=col*col*(3.-2.*col)*.25+col*.75;

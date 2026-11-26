@@ -143,7 +143,7 @@ export function createEnemies(ctx){
   En.clearAll=()=>{for(const e of En.E){e.sim.remove();scene.remove(e.m)}En.E.length=0;for(const b of En.BUL)scene.remove(b.m);En.BUL.length=0;for(const s of En.SH)scene.remove(s.m);En.SH.length=0;for(const l of En.lasers)if(l)l.visible=false;En.sentries(false)};
   En.cullBehind=(pz,gap)=>{for(const e of En.E)if(!e.dead&&e.sim.body.translation().z>pz+gap)e.hp=-1e9,e.silent=true};
   const ENC=[
-    {z:-250,run:P=>{for(const s of[-1,1]){const z=P.z-95-(s>0?18:0),e=En.spawn("rammer",roadX(z)+s*30,z,Math.PI);e.sim.body.setLinvel({x:-s*3,y:0,z:24},true)}ctx.say("HANDLER: Two fast movers closing from the flanks – they'll try to ram you. Shoot them or sidestep!")}},
+    {z:-160,run:P=>{for(const s of[-1,1]){const z=P.z-95-(s>0?18:0),e=En.spawn("rammer",roadX(z)+s*30,z,Math.PI);e.sim.body.setLinvel({x:-s*3,y:0,z:24},true)}ctx.say("HANDLER: Two fast movers closing from the flanks – they'll try to ram you. Shoot them or sidestep!")}},
     {z:-520,run:P=>{const z=P.z-250,s=Math.random()<.5?-1:1;En.spawn("tank",roadX(z)+s*55,z,s*1.2,"tank");ctx.say("HANDLER: Armour on the ridge. Watch for the red laser – that's your warning. Move!")}},
     {z:-790,run:P=>{const z=P.z-300;const t=En.spawn("truck",roadX(z),z,0,"convoy");t.sim.setPose(roadX(z),terrain(roadX(z),z)+1.1,z,Math.PI);En.spawn("technical",roadX(z+25)+5,z+25,Math.PI,"convoy").sim.setPose(roadX(z+25)+5,terrain(roadX(z+25),z+25)+1,z+25,Math.PI);ctx.say("HANDLER: Enemy convoy on the road. That truck is carrying more than cargo.")}},
     {z:-1040,run:P=>{for(let k=0;k<3;k++){const e=En.spawn("buggy",P.x+(k-1)*34,P.z-120-k*22,Math.PI);e.sim.body.setLinvel({x:0,y:0,z:22},true)}const z=P.z-260;En.spawn("tank",roadX(z)-50,z,-1.2,"tank")}},

@@ -7,7 +7,7 @@ import {createEnemies} from "./enemies.js";
 import {createHeist} from "./heist.js";import {createTrain} from "./train.js";
 import {HUD} from "./hud.js";
 import {rigVehicle,makeLoader,tryLoad} from "./models.js";
-const BUILD="2026-11-24 heist+dunes+hud";
+const BUILD="2026-11-26 plane-catch+speedblur+look+r3-cinema";
 function banner(t){const d=document.createElement("pre");d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99;background:#400;color:#fff;padding:12px;margin:0;white-space:pre-wrap;font:13px monospace";d.textContent=t;document.body.appendChild(d)}
 addEventListener("error",e=>banner("Script error: "+e.message+" ("+(e.filename||"").split("/").pop()+":"+e.lineno+")"));addEventListener("unhandledrejection",e=>banner("Error: "+(e.reason&&e.reason.stack||e.reason)));
 $("build").textContent="build "+BUILD;document.title="DROP ZONE – "+BUILD;
@@ -20,18 +20,19 @@ const CFG={flip:true,mass:1150};
 let NAME="Raptor";try{NAME=localStorage.getItem("dz_name")||NAME}catch(e){}
 const renderer=new THREE.WebGLRenderer({canvas:$("gl"),antialias:true,powerPreference:"high-performance"});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;const EXPO=.66;renderer.toneMappingExposure=EXPO;
-const scene=new THREE.Scene(),FOGC=0xd8c4a8;scene.fog=new THREE.FogExp2(FOGC,.00055);scene.background=new THREE.Color(FOGC);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;const EXPO=.68;renderer.toneMappingExposure=EXPO;
+const vig=document.createElement("div");vig.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at 50% 44%,rgba(0,0,0,0) 40%,rgba(46,22,8,.14) 70%,rgba(10,5,2,.5) 100%)";document.body.appendChild(vig);
+const scene=new THREE.Scene(),FOGC=0xe7a77a;scene.fog=new THREE.FogExp2(FOGC,.00036);scene.background=new THREE.Color(FOGC);
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,5000);
 addEventListener("resize",()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
-const sky=new Sky();sky.scale.setScalar(4500);scene.add(sky);{const u=sky.material.uniforms;u.turbidity.value=4;u.rayleigh.value=1.2;u.mieCoefficient.value=.004;u.mieDirectionalG.value=.8}
-const sunDir=new V3().setFromSphericalCoords(1,Math.PI/2-.72,.7);sky.material.uniforms.sunPosition.value.copy(sunDir);
-const hemi=new THREE.HemisphereLight(0xcfd8ff,0xa88a5e,1.1),sun=new THREE.DirectionalLight(0xffe0b8,4.8);
+const sky=new Sky();sky.scale.setScalar(4500);scene.add(sky);{const u=sky.material.uniforms;u.turbidity.value=7;u.rayleigh.value=1.6;u.mieCoefficient.value=.004;u.mieDirectionalG.value=.8}
+const sunDir=new V3().setFromSphericalCoords(1,Math.PI/2-.5,.7);sky.material.uniforms.sunPosition.value.copy(sunDir);
+const hemi=new THREE.HemisphereLight(0x9fb6ff,0x9a6440,1.2),sun=new THREE.DirectionalLight(0xffc98a,3.3);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:500});sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;
 scene.add(hemi,sun,sun.target);
 if(!HEADLESS){try{const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene(),sk=new Sky();sk.scale.setScalar(4500);for(const k of["turbidity","rayleigh","mieCoefficient","mieDirectionalG"])sk.material.uniforms[k].value=sky.material.uniforms[k].value;sk.material.uniforms.sunPosition.value.copy(sunDir);es.add(sk);scene.environment=pm.fromScene(es).texture;scene.environmentIntensity=.6}catch(e){console.warn("env map:",e)}}
 const world=new RAPIER.World({x:0,y:-9.81,z:0});world.timestep=FIX;try{world.integrationParameters.numSolverIterations=8}catch(e){}
-const ctx={THREE,RAPIER,world,scene,renderer,cam,headless:HEADLESS,sunLight:sun};
+const ctx={THREE,RAPIER,world,scene,renderer,cam,headless:HEADLESS,sunLight:sun,sunDir};
 const A=createAudio({status});ctx.A=A;
 const FX=await initFX(ctx);ctx.FX=FX;
 const W=buildWorld(ctx);ctx.W=W;ctx.cloneModel=cloneModel;const H=createHeist(ctx,W),T=createTrain(ctx,W);
@@ -61,7 +62,7 @@ async function loadBuggy(){
 const car=await loadBuggy(),DM=car.userData.dims,CW=car.userData.wheels,CSC=car.userData.sc,TUR=car.userData.turret,MUZ=car.userData.muzzles;
 const SIMOPTS={mass:CFG.mass,half:DM.half,colY:DM.colY,wheels:DM.wheels,R:DM.R,pos:{x:0,y:padY+1,z:48},yaw:0,
   arbF:6500*CFG.mass/1100,arbR:4000*CFG.mass/1100,brakeT:2200*CFG.mass/1100,surface,abs:true,
-  mu:.78,rearGrip:.95,driveF:.15,Tpeak:270,pB:6.2,pC:1.6,pE:.5,steerMax:.38,steerRate:1.2,steerV:11,assist:1,tc:1,antiFlip:1};const sim=new VehicleSim(RAPIER,world,SIMOPTS);
+  mu:.98,rearGrip:1.06,driveF:.15,Tpeak:270,pB:7.5,pC:1.55,pE:.5,steerMax:.46,steerRate:3.2,steerV:19,assist:2.1,tc:1,antiFlip:1.2,clA:.9};const sim=new VehicleSim(RAPIER,world,SIMOPTS);
 const body=sim.body,En=createEnemies(ctx);ctx.playerBody=body;En.X=H.targets;
 const CAL=(()=>{
   const out={ts:[0],ds:[0],vs:[0],vTop:0};
@@ -77,18 +78,14 @@ const CAL=(()=>{
   if(!(out.vTop>12)){out.ts=[];out.ds=[];out.vs=[];for(let t=0;t<=30;t+=.1){out.ts.push(t);out.ds.push(42*(t-6*(1-Math.exp(-t/6))));out.vs.push(42*(1-Math.exp(-t/6)))}out.vTop=42}
   return out})();
 T.vt=CAL.vTop*.8;
-function calTime(d,v0){
-  let i=0;while(i<CAL.vs.length-1&&CAL.vs[i]<v0)i++;
-  const s0=CAL.ds[i],t0=CAL.ts[i];
-  for(let k=i;k<CAL.ts.length;k++)if(CAL.ds[k]-s0>=d)return CAL.ts[k]-t0;
-  const n=CAL.ts.length-1;return CAL.ts[n]-t0+(d-(CAL.ds[n]-s0))/CAL.vTop}
 await Promise.all([["rammer","enemies/rammer"],["buggy","enemies/buggy"],["technical","enemies/technical"],["tank","enemies/tank"],["truck","enemies/truck"],["sentry","turret_sentry"]].map(async([k,f])=>{
   const r=await tryLoad(loader,[`./assets/models/${f}/model.glb`]);if(r.gltf){En.models[k]=r.gltf.scene;status(`enemy model loaded: ${k}`)}}));
 const S={phase:"TITLE",mode:"easy",t:0,phaseT:0,hp:100,ts:1,cp:null,timer:0,timerOn:false,q:[],qt:0,cb:null,subOn:false,shake:0,lastHit:-9,rampOpen:false,spawnT:0,fin:false,finT:0,failT:0,
-  camYaw:0,camMode:0,obj:null,time:0,glued:false,gx:0,gy:0,gz:0,gvz:0,gq:null,closing:false,stopT:0,inBay:0,paFly:false,paT:0,flipT:0,prevH:0,prevVy:0,slow:0,line:0,exit:0,blendK:1,coll:-1,fires:[],rearOpen:false,intro:0,kills:0,alert:0,heat:0,over:false,fireT:0,gunSide:1,dashCd:0,iUntil:0,lives:3,paused:false,sideNext:0,sideA:-1,sideDur:4,objKey:"",objDetail:"",codes:false,paHover:false,paHT:0,paGlued:false};
+  camYaw:0,camMode:0,obj:null,time:0,glued:false,gx:0,gy:0,gz:0,gvz:0,gq:null,closing:false,stopT:0,inBay:0,paFly:false,paT:0,flipT:0,prevH:0,prevVy:0,slow:0,line:0,exit:0,blendK:1,coll:-1,fires:[],rearOpen:false,intro:0,kills:0,alert:0,heat:0,over:false,fireT:0,gunSide:1,dashCd:0,iUntil:0,lives:3,paused:false,sideNext:0,sideA:-1,sideDur:4,objKey:"",objDetail:"",codes:false,paHover:false,paHT:0,paGlued:false,crashT:0};
 const p=new V3(),v=new V3(),PL={x:0,y:0,z:0,vx:0,vz:0,speed:0,yaw:0,alive:true,mass:CFG.mass};
 const keys={};addEventListener("keydown",e=>{if(e.target.id==="nm")return;if(e.code==="Escape"||e.code==="KeyP"){if(!e.repeat)togglePause();return}if(S.paused)return;keys[e.code]=true;if(e.code==="Space"){e.preventDefault();space()}if(e.code==="KeyR")restartKey();if(e.code==="KeyM")A.mute();if(e.code==="KeyC")S.camMode=(S.camMode+1)%3;if(!e.repeat){if(e.code==="KeyQ")dodge(1);if(e.code==="KeyE")dodge(-1)}});addEventListener("keyup",e=>keys[e.code]=false);
-addEventListener("mousedown",e=>{if(e.button===0&&!(e.target.closest&&(e.target.closest("#title")||e.target.closest("#pause"))))keys.Mouse0=true});addEventListener("mouseup",e=>{if(e.button===0)keys.Mouse0=false});addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
+addEventListener("mousedown",e=>{if(e.button===0&&!(e.target.closest&&(e.target.closest("#title")||e.target.closest("#pause"))))keys.Mouse0=true});addEventListener("mouseup",e=>{if(e.button===0)keys.Mouse0=false});
+const MOUSE={x:-2,y:0,t:0};addEventListener("mousemove",e=>{MOUSE.x=(e.clientX/innerWidth)*2-1;MOUSE.y=-(e.clientY/innerHeight)*2+1;MOUSE.t=performance.now()});addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
 const inp={thr:0,brk:0,steer:0,hand:0,fire:0};
 ctx.say=t=>say([[t,3.4]],null,true);ctx.shake=k=>{S.shake=Math.max(S.shake,k)};ctx.hurt=n=>hurt(n);
 ctx.onKill=e=>{S.kills++};
@@ -117,24 +114,49 @@ function unglue(){if(S.glued){body.setBodyType(RAPIER.RigidBodyType.Dynamic,true
 function paStep(){body.setNextKinematicTranslation({x:0,y:PA.position.y+.95,z:PA.position.z+8});body.setNextKinematicRotation({x:0,y:0,z:0,w:1})}
 function paGlue(){body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased,true);S.paGlued=true}
 function paRelease(){if(S.paGlued){body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);body.setLinvel({x:0,y:0,z:-PA_V},true);S.paGlued=false}}
-const G=9.81,FB={x:0,y:0,z:0,roll:0,pitch:0,yaw:0,t:0,ramp:-1.5,free:false,fly:0,sp:undefined};
+const G=9.81,FB={x:0,y:0,z:0,roll:0,pitch:0,yaw:0,t:0,ramp:-1.5,free:false,fly:0,sp:undefined,mode:"cruise",catchT:0};
 const tipOff=pt=>-1.9*Math.cos(pt)-37*Math.sin(pt);
-const PLANE_RATIO=.965,PLANE_MARGIN=.35,PZT=Z.cliff-41;let PLANE_V=40;
+const PZT=Z.cliff-41,PLANE_HOLD=7;
+let PLANE_V=88;
 function followPlane(c,cv,dt){FB.t+=dt;const win=S.phase==="WIN";
   if(FB.free){FB.fly+=3*dt;FB.y+=FB.fly*dt;FB.z-=FB.fly*3*dt;FB.ramp=lerp(FB.ramp,-1.5,1-Math.exp(-1.2*dt));FB.yaw=lerp(FB.yaw||0,0,1-Math.exp(-dt));return}
   if(win){if(FB.sp===undefined)FB.sp=FB.vp||PLANE_V;FB.sp=Math.max(0,FB.sp-8*dt);FB.z-=FB.sp*dt;FB.yaw=lerp(FB.yaw||0,0,1-Math.exp(-.8*dt));if(FB.sp<.5){FB.pitch=lerp(FB.pitch,0,1-Math.exp(-.4*dt));FB.roll=lerp(FB.roll,0,1-Math.exp(-.4*dt))}FB.ramp=lerp(FB.ramp,S.closing?-1.5:.21,1-Math.exp(-1.2*dt));return}
-  const dz=FB.z-PZT,wy=sm(420,40,dz),wp=sm(220,10,dz),calm=1-wy*.9;FB.vp=PLANE_V;
-  const lat=clamp((c.x-FB.x)*1.6,-18,18),yawT=-Math.atan2(lat,PLANE_V)*1.2+Math.sin(FB.t*.31)*.035*calm+Math.sin(FB.t*.77)*.012*calm,yawN=lerp(FB.yaw||0,yawT,1-Math.exp(-2.5*dt)),yr=(yawN-(FB.yaw||0))/Math.max(dt,1e-4);FB.yaw=yawN;
-  FB.pitch=lerp(FB.pitch,-.1*wp+Math.sin(FB.t*.37)*.02*calm,1-Math.exp(-3*dt));
-  FB.roll=lerp(FB.roll,clamp(yr*2.2,-.4,.4)*calm+Math.sin(FB.t*.45)*.09*calm+Math.sin(FB.t*.8)*.025*calm,1-Math.exp(-4*dt));
-  const yc=Math.max(terrain(FB.x,FB.z),8)+22+Math.sin(FB.t*.6)*1.2*calm,ty=lerp(yc,11-tipOff(FB.pitch),wy);
-  FB.z-=PLANE_V*dt;FB.x+=lat*dt;FB.y+=clamp((ty-FB.y)*lerp(1,5,wy),-15,15)*dt;
-  FB.ramp=lerp(FB.ramp,dz<300?.21:-1.5,1-Math.exp(-1.2*dt))}
-function spawnPlane(){PB.visible=true;FB.free=false;FB.fly=0;FB.t=0;FB.ramp=-1.5;FB.roll=0;FB.pitch=0;FB.yaw=0;FB.sp=undefined;
-  const bt=body.translation(),bl=body.linvel(),d=Math.max(80,bt.z-Z.cliff),v0=Math.hypot(bl.x,bl.z);
-  PLANE_V=CAL.vTop*PLANE_RATIO;
-  const T0=calTime(d,v0)+PLANE_MARGIN;
-  FB.z=PZT+PLANE_V*T0;FB.x=bt.x;FB.vp=PLANE_V;FB.y=Math.max(terrain(bt.x,bt.z),8)+45;A.flyby();S.shake=.6;FX.u.flash=.25}
+  const dz=FB.z-PZT,ground=Math.max(terrain(FB.x,FB.z),8);
+  const playerV=Math.hypot(cv.x,cv.z),rem=Math.max(0,c.z-Z.cliff),toBay=Math.max(0,FB.z-PZT);
+  // speed: fly so the plane reaches the bay the same moment the player reaches the cliff ramp,
+  // then creep across the bay and let the player close the last gap.
+  let want;
+  if(rem>4){
+    const eta=Math.max(rem/Math.max(playerV,16),.6);
+    // aim to be at the bay ~3.5 s before the player clears the cliff, then wait
+    want=toBay/Math.max(eta-3.5,.7);
+    // final approach: ease off to hover speed instead of slamming the brakes at 60 m
+    if(toBay<120)want=Math.min(want,PLANE_HOLD+(PLANE_V-PLANE_HOLD)*sm(20,120,toBay));
+  }else if(dz<-60)want=lerp(PLANE_HOLD+3,PLANE_V*.85,sm(-60,-320,dz));
+  else want=PLANE_HOLD;
+  want=clamp(want,PLANE_HOLD,PLANE_V);
+  FB.vp+=(want-(FB.vp||want))*Math.min(1,dt*2.2);
+  if(rem>60&&FB.z<PZT-10){FB.z=PZT-10;FB.vp=Math.min(FB.vp,PLANE_HOLD+4)}
+  // lateral: slide in and hold the player's line
+  const lat=clamp((c.x-FB.x)*1.1,-20,20);
+  const yawT=-Math.atan2(lat,Math.max(FB.vp,8))*1.2+Math.sin(FB.t*.33)*.02;
+  const yawN=lerp(FB.yaw||0,yawT,1-Math.exp(-2.2*dt)),yr=(yawN-(FB.yaw||0))/Math.max(dt,1e-4);FB.yaw=yawN;
+  // profile: high cruise -> nose-down descent -> level low cruise over the bay
+  const descent=sm(700,210,dz),noseDown=sm(700,560,dz)*(1-sm(300,140,dz));
+  const pitchT=-.22*noseDown-.05*sm(420,80,dz)+Math.sin(FB.t*.4)*.012*(1-descent);
+  FB.pitch=lerp(FB.pitch,pitchT,1-Math.exp(-2.2*dt));
+  FB.roll=lerp(FB.roll,clamp(yr*2.4,-.35,.35)*sm(700,80,dz)+Math.sin(FB.t*.5)*.05*(1-descent),1-Math.exp(-3*dt));
+  const bayY=11-tipOff(FB.pitch);
+  const lowY=Math.max(bayY,ground+11*sm(0,110,dz));
+  const targetY=lerp(ground+52,lowY,descent)+Math.sin(FB.t*.55)*1.4*(1-descent);
+  FB.z-=FB.vp*dt;FB.x+=lat*dt;FB.y+=clamp((targetY-FB.y)*(1.6+2.2*descent),-28,20)*dt;
+  FB.ramp=lerp(FB.ramp,dz<420?.21:-1.5,1-Math.exp(-1.4*dt));
+  FB.mode=descent<.35?"high_cruise":descent<.9?"descending":dz>0?"low_cruise":"catching"}
+function spawnPlane(){PB.visible=true;FB.free=false;FB.fly=0;FB.t=0;FB.ramp=-1.5;FB.roll=0;FB.pitch=0;FB.yaw=0;FB.sp=undefined;FB.mode="high_cruise";FB.catchT=0;
+  const bt=body.translation();
+  PLANE_V=Math.max(88,CAL.vTop*2.2);
+  FB.z=bt.z+160;FB.x=bt.x+90;FB.vp=PLANE_V*.72;FB.y=Math.max(terrain(FB.x,FB.z),8)+52;
+  A.flyby();S.shake=.6;FX.u.flash=.25}
 const core=new THREE.Mesh(new THREE.OctahedronGeometry(1.5),new THREE.MeshStandardMaterial({color:0x55ddff,emissive:0x22aaff,emissiveIntensity:3}));core.position.set(12,BH+3.5,F-30);scene.add(core);
 const coreRing=new THREE.Mesh(new THREE.TorusGeometry(2.4,.06,8,40),new THREE.MeshBasicMaterial({color:0x88eeff}));coreRing.position.copy(core.position);scene.add(coreRing);
 const COLL=[[.1,0,F-30,16],[.9,-62,F+30,11],[1.6,-62,F-46,14],[2.4,62,F-40,10],[3.3,0,F-12,12],[4.6,-84,F+84,9],[6,84,F-84,9],[8,50,F+32,10],[10,-30,F-5,12]];let collIdx=0;
@@ -148,7 +170,7 @@ function collapseEvents(dt){if(S.coll<0)return;S.coll+=dt;
 function openRear(){if(S.rearOpen)return;S.rearOpen=true;rearCol(false);A.door()}
 function placeInBay(){sim.setPose(0,padY+.95,PA.position.z+8,0)}
 function newGame(){En.clearAll();En.resetScript();unglue();paRelease();collIdx=0;S.lives=S.mode==="hard"?1:3;H.setStep(0);S.sideA=-1;S.sideNext=S.t+10;S.objKey="";S.objDetail="";
-  Object.assign(S,{phase:"INTRO",phaseT:0,hp:100,ts:1,cp:null,timer:0,timerOn:false,fin:false,finT:0,failT:0,rampOpen:false,time:0,closing:false,stopT:0,inBay:0,paFly:false,paT:0,flipT:0,slow:0,line:0,lineT:0,exit:0,blendK:1,coll:-1,fires:[],rearOpen:false,kills:0,spawnT:0,coreT:0,codes:false,paHover:true,paHT:0,heat:0,over:false,dashCd:0,iUntil:0});
+  Object.assign(S,{phase:"INTRO",phaseT:0,hp:100,ts:1,cp:null,timer:0,timerOn:false,fin:false,finT:0,failT:0,rampOpen:false,time:0,closing:false,stopT:0,inBay:0,paFly:false,paT:0,flipT:0,slow:0,line:0,lineT:0,exit:0,blendK:1,coll:-1,fires:[],rearOpen:false,kills:0,spawnT:0,coreT:0,codes:false,paHover:true,paHT:0,heat:0,over:false,dashCd:0,iUntil:0,crashT:0});
   PA.visible=true;PA.position.set(0,padY,40);PA.rotation.set(0,0,0);PA.ramp.rotation.x=-1.5;PB.visible=false;FB.free=false;core.visible=coreRing.visible=true;rearCol(true);W.doors.rear.position.y=W.doors.rear.userData.baseY;setAlarm(false);
   placeInBay();paGlue();T.reset();setObj(null);$("msg").className="";$("brief").style.opacity=0;prompt_("");$("sub").textContent="";S.q=[];S.cb=null;S.subOn=false;FX.u.fade=1;A.setMood("intro");
   msg("DROP ZONE",S.mode==="hard"?"HARD MODE – no checkpoints":"Bounce Back","good",5200)}
@@ -159,7 +181,7 @@ function toBrief(){S.phase="BRIEF";S.line=0;S.lineT=0;$("brief").style.opacity=1
     ["HANDLER: Ramp's opening. Reverse out when you're ready. Good luck.",4.8,()=>{L(4)();openDoor()}]],toReady)}
 function toReady(){S.phase="READY";$("brief").style.opacity=0;$("sub").textContent="";S.q=[];S.subOn=false;S.cb=null;openDoor()}
 function space(){if(S.phase==="INTRO"||S.phase==="BRIEF"){toReady();S.line=4}}
-function startDrive(){S.phase="DRIVE";S.hp=100;prompt_("");S.blendK=0;setObj(0,Z.fac+95,"Reach the Meridian facility");checkpoint("Landing zone","DRIVE");S.time=0;S.paFly=true;S.paT=0;S.paHover=false;A.setMood("drive");
+function startDrive(){sim.d.rev=3.1;S.phase="DRIVE";S.hp=100;prompt_("");S.blendK=0;setObj(0,Z.fac+95,"Reach the Meridian facility");checkpoint("Landing zone","DRIVE");S.time=0;S.paFly=true;S.paT=0;S.paHover=false;A.setMood("drive");
   lower("OPERATION DROP ZONE","Meridian facility · 1.5 km north");say([[`HANDLER: Clean exit. Head north on the road, ${NAME}.`,3.4]])}
 function fail(why){if(S.phase==="FAIL"||S.phase==="WIN")return;S.phase="FAIL";S.failT=0;S.slow=0;S.lives=Math.max(0,S.lives-1);msg("MISSION FAILED",why+(S.lives>0?` · ${S.lives} ${S.lives===1?"life":"lives"} left`:" · out of lives"),"bad",0)}
 function respawn(){En.clearAll();const c=S.cp;if(S.codes)T.hide();else T.reset();S.hp=100;S.fin=false;S.slow=0;S.timer=c.timer;S.lastHit=S.t;S.phase=c.phase;S.flipT=0;S.inBay=0;unglue();H.setStep(c.phase==="ESCAPE"?4:c.phase==="INFIL"?(c.heist||0):0);
@@ -170,15 +192,23 @@ function win(){S.phase="WIN";S.finT=0;S.timerOn=false;A.setMood("final");setObj(
   msg("MISSION COMPLETE",`${NAME} – time ${Math.floor(S.time/60)}:${String(Math.floor(S.time%60)).padStart(2,"0")} · ${S.kills} kills – press R to play again`,"good",0);
   say([[`HANDLER: ...You actually stuck that jump. Welcome aboard, ${NAME}.`,5]])}
 let acc=0;const park={thr:0,brk:0,steer:0,hand:1},coast={thr:0,brk:0,steer:0,hand:0};
-function postStep(dt){const vv=body.linvel(),h=Math.hypot(vv.x,vv.z);
+let guardT=0;
+function guardBodies(dt){guardT-=dt;if(guardT>0)return;guardT=.5;
+  try{world.bodies.forEach(b=>{if(!b.isDynamic||!b.isDynamic())return;const t=b.translation(),l=b.linvel();
+    if(Math.abs(t.x)>1e4||Math.abs(t.y)>1e4||Math.abs(t.z)>1e4||Math.abs(l.x)>300||Math.abs(l.y)>300||Math.abs(l.z)>300){
+      if(b.handle===body.handle){const gx=clamp(t.x,-400,400),gz=clamp(t.z,-1800,200);sim.setPose(gx,terrain(gx,gz)+1.5,gz,PL.yaw)}
+      else{b.setTranslation({x:0,y:-900,z:0},true);b.setLinvel({x:0,y:0,z:0},true);b.setAngvel({x:0,y:0,z:0},true);b.setRotation({x:0,y:0,z:0,w:1},true);
+        for(const e of En.E)if(e.sim.body.handle===b.handle&&!e.dead)e.hp=0}}})}catch(e){}}
+function postStep(dt){guardBodies(dt);const vv=body.linvel(),h=Math.hypot(vv.x,vv.z);
   if(!S.glued){const dv=Math.hypot(vv.x-S.pvx,vv.z-S.pvz);
-    if(playing()&&dv>4.5){hurt((dv-3.5)*3.2);A.hit();FX.explode(p.x,p.y,p.z,1.6)}
+    const slamming=T.armed&&!S.codes&&Math.abs(T.along)<18&&Math.abs(T.lat)<5;
+    if(playing()&&dv>5.5&&S.crashT<=0&&!slamming){S.crashT=.4;hurt(Math.min(30,(dv-4)*2.6));A.hit();FX.explode(p.x,p.y,p.z,1.6)}
     if(S.pvy<-6&&sim.gnd>0&&vv.y>-4){A.land();S.shake=Math.max(S.shake,clamp((-S.pvy-6)/14,.15,.8));for(let i=0;i<4;i++)FX.dust.emit(p.x+rnd(-1,1),p.y-.5,p.z+rnd(-1,1),rnd(-4,4),rnd(1,3),rnd(-4,4),1,1,{r:.8,g:.68,b:.5,grow:2.5,alpha:.18});
-      if(playing()&&S.pvy<-12)hurt((-S.pvy-12)*2.2)}}
+      if(playing()&&S.pvy<-12)hurt(Math.min(30,(-S.pvy-12)*2.2))}}
   S.pvx=vv.x;S.pvz=vv.z;S.pvy=vv.y;
   const F2=sim.frame();S.flipT=(F2.u.y<.2&&h<4&&!S.glued)?S.flipT+dt:0;if(S.flipT>4){S.flipT=0;const t=body.translation();sim.setPose(t.x,t.y+1.5,t.z,PL.yaw)}}
 function tickFix(h){
-  if(S.paHover){S.paHT+=h;PA.position.z-=PA_V*h;const ty=padY+terrain(0,PA.position.z)-PAD0;PA.position.y+=(ty-PA.position.y)*Math.min(1,h*2.5);PA.rotation.set(Math.sin(S.paHT*.7)*.012,Math.sin(S.paHT*.43)*.035,Math.sin(S.paHT*.55)*.045)}
+  if(S.paHover){S.paHT+=h;if(S.phase!=="READY"){PA.position.z-=PA_V*h;const ty=padY+terrain(0,PA.position.z)-PAD0;PA.position.y+=(ty-PA.position.y)*Math.min(1,h*2.5)}PA.rotation.set(Math.sin(S.paHT*.7)*.012,Math.sin(S.paHT*.43)*.035,Math.sin(S.paHT*.55)*.045)}
   if(S.paFly){S.paT+=h;PA.position.y+=S.paT*3*h;PA.position.z-=(PA_V+S.paT*12)*h;PA.rotation.x=lerp(PA.rotation.x,.12,h*.8);PA.rotation.z=lerp(PA.rotation.z,0,h);if(S.paT>14){PA.visible=false;S.paFly=false}}
   if(PB.visible){followPlane(body.translation(),body.linvel(),h);PB.position.set(FB.x,FB.y,FB.z);PB.rotation.set(FB.pitch,FB.yaw||0,FB.roll);PB.ramp.rotation.x=FB.ramp}
   T.step(h);syncPlane(PA);syncPlane(PB);
@@ -195,18 +225,23 @@ function dodge(dir){if(!playing()||S.glued||S.dashCd>0||sim.gnd<2)return;const F
   body.applyImpulse({x:F2.l.x*dir*m*9,y:m*1.1,z:F2.l.z*dir*m*9},true);S.iUntil=S.t+.55;S.dashCd=1.8;S.shake=Math.max(S.shake,.25);A.land();
   for(let i=0;i<6;i++)FX.dust.emit(p.x-F2.l.x*dir*1.2,p.y-.4,p.z-F2.l.z*dir*1.2,-F2.l.x*dir*rnd(2,5),rnd(.5,2),-F2.l.z*dir*rnd(2,5),.8,.7,{r:.8,g:.68,b:.5,grow:2,alpha:.2})}
 const tq0=TUR?TUR.quaternion.clone():null,tqy=new THREE.Quaternion(),UPV=new V3(0,1,0);let turAng=0;
+const AIMV=new THREE.Vector3(),AIMPL=new THREE.Plane(new THREE.Vector3(0,1,0),0),AIMRAY=new THREE.Raycaster(),AIMPT=new THREE.Vector3();
+function mouseMode(){return MOUSE.t>0&&performance.now()-MOUSE.t<5000}
+function mouseAim(){if(!mouseMode())return null;AIMRAY.setFromCamera({x:MOUSE.x,y:MOUSE.y},cam);AIMPL.constant=-(p.y+1.1);if(!AIMRAY.ray.intersectPlane(AIMPL,AIMPT))return null;const dx=AIMPT.x-p.x,dz=AIMPT.z-p.z,d=Math.hypot(dx,dz);if(d<3)return null;if(d>240){AIMPT.x=p.x+dx/d*240;AIMPT.z=p.z+dz/d*240}return AIMPT}
 function aimTurret(dt){
   if(!TUR)return;
-  const F2=sim.frame(),t=playing()?En.pickTarget(PL,F2.f):null;let want=0;
-  if(t){const dx=t.x-p.x,dz=t.z-p.z;want=Math.atan2(dx*F2.l.x+dz*F2.l.z,dx*F2.f.x+dz*F2.f.z)}
+  const F2=sim.frame(),t=playing()?En.pickTarget(PL,F2.f):null,ma=playing()?mouseAim():null;let want=0;
+  if(ma){const dx=ma.x-p.x,dz=ma.z-p.z;want=Math.atan2(dx*F2.l.x+dz*F2.l.z,dx*F2.f.x+dz*F2.f.z)}else if(t){const dx=t.x-p.x,dz=t.z-p.z;want=Math.atan2(dx*F2.l.x+dz*F2.l.z,dx*F2.f.x+dz*F2.f.z)}
+  want=clamp(want,-2.55,2.55);
   turAng=angLerp(turAng,want,1-Math.exp(-9*dt));tqy.setFromAxisAngle(UPV,turAng);TUR.quaternion.copy(tq0).premultiply(tqy)}
 function gun(dt,fire){S.fireT=Math.max(S.fireT-dt,-.07);S.heat=Math.max(0,S.heat-(fire&&!S.over?0:.5)*dt);if(S.over&&S.heat<.3)S.over=false;
   if(!fire||S.over||!playing()||S.glued)return;
   for(let n=0;n<2&&S.fireT<=0;n++){S.fireT+=1/15;S.heat+=.04;if(S.heat>=1){S.over=true;break}shoot()}}
 function shoot(){const F2=sim.frame(),side=(S.gunSide*=-1),from=new V3(p.x+F2.f.x*2.1-F2.l.x*.5*side+F2.u.x*.75,p.y+F2.f.y*2.1-F2.l.y*.5*side+F2.u.y*.75,p.z+F2.f.z*2.1-F2.l.z*.5*side+F2.u.z*.75);
   if(MUZ.length){car.updateMatrixWorld(true);MUZ[side>0?0:MUZ.length-1].getWorldPosition(from)}
-  const t=En.pickTarget(PL,F2.f);let dir;
-  if(t){const tt=Math.hypot(t.x-from.x,t.z-from.z)/300;dir=new V3(t.x+t.vx*tt-from.x,t.y-from.y,t.z+t.vz*tt-from.z).normalize()}else dir=new V3(F2.f.x,F2.f.y+.01,F2.f.z).normalize();
+  const t=En.pickTarget(PL,F2.f),ma=mouseMode()?mouseAim():null;let dir;
+  if(ma)dir=new V3(ma.x-from.x,(p.y+1.1)-from.y,ma.z-from.z).normalize();
+  else if(t){const tt=Math.hypot(t.x-from.x,t.z-from.z)/300;dir=new V3(t.x+t.vx*tt-from.x,t.y-from.y,t.z+t.vz*tt-from.z).normalize()}else dir=new V3(F2.f.x,F2.f.y+.01,F2.f.z).normalize();
   dir.x+=rnd(-.006,.006);dir.y+=rnd(-.006,.006);dir.z+=rnd(-.006,.006);dir.normalize();
   En.shoot(from,dir);S.shotN=(S.shotN||0)+1;if(S.shotN%2===0)A.shot(false);FX.fire.emit(from.x,from.y,from.z,0,0,0,.9,.06,{r:1,g:.9,b:.5,grow:1,drag:5,alpha:.9})}
 function readInput(dt){
@@ -216,7 +251,7 @@ function readInput(dt){
   if(gp){const raw=gp.axes[0]||0,dz=.18,ax=Math.abs(raw)<dz?0:Math.sign(raw)*(Math.abs(raw)-dz)/(1-dz),th=gp.buttons[7]?gp.buttons[7].value:0,br=gp.buttons[6]?gp.buttons[6].value:0;
     if(ax){target=-ax;analog=true}if(th>.05)inp.thr=th;if(br>.05)inp.brk=br;if(gp.buttons[0]&&gp.buttons[0].pressed&&playing())inp.hand=1;if(gp.buttons[2]&&gp.buttons[2].pressed)inp.fire=1;
     const pl=!!(gp.buttons[4]&&gp.buttons[4].pressed),pr=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(pl&&!padPrev[0])dodge(1);if(pr&&!padPrev[1])dodge(-1);padPrev=[pl,pr]}
-  const rate=analog?10:(Math.abs(target)>Math.abs(steerS)?2.2:5);steerS+=clamp(target-steerS,-rate*dt,rate*dt);inp.steer=steerS}
+  const rate=analog?12:(Math.abs(target)>Math.abs(steerS)?4:9);steerS+=clamp(target-steerS,-rate*dt,rate*dt);inp.steer=steerS}
 function onHeist(e){
   if(e==="hackStart"){say([["HANDLER: Terminal's linking – hold position, company inbound!",3.2]],null,true);En.spawn("buggy",-26,F+130,0,"chase");En.spawn("buggy",26,F+142,0,"chase");return}
   if(e===1){msg("GATE OPEN","Generators destroyed","good",2000);checkpoint("Gate breached","INFIL");say([["HANDLER: Gate's open. Drive to the terminal in the yard and stay in the ring – I need a few seconds.",4.2]],null,true)}
@@ -229,7 +264,7 @@ function heistTick(){
   S.objDetail=o.detail}
 function trainTick(){
   if(S.phase==="DRIVE"&&!S.codes){
-    if(!T.armed&&p.z<-330){T.arm();setObj(T.cx,T.cz,"Catch the supply train – match its speed beside the last car");S.objKey="train";checkpoint("Train siding","DRIVE");say([["HANDLER: The Meridian door codes are on that supply train. When it pulls out, run down the last car and match its speed.",5]],null,true)}
+    if(!T.armed&&p.z<-260){T.arm();setObj(T.cx,T.cz,"Ram the supply train's glowing crate car from behind");S.objKey="train";checkpoint("Train siding","DRIVE");say([["HANDLER: The Meridian door codes are on that supply train. Pull up behind it and ram the glowing crate car off the back.",5]],null,true)}
     if(T.armed&&S.obj&&S.objKey==="train"){S.obj.x=T.cx;S.obj.z=T.cz}
     S.objDetail=T.armed?T.hud():""}
   for(const e of T.pop()){
@@ -242,14 +277,14 @@ function update(dt,rdt){
   if(ph==="INTRO"){S.ctl=park;if(S.phaseT>9)toBrief()}else if(ph==="BRIEF")S.ctl=park;
   else if(ph==="READY"){S.ctl=doorOpen?inp:park;if(doorOpen&&S.paGlued&&(inp.brk>.2||inp.thr>.2))paRelease();prompt_(doorOpen&&S.exit<2?"HOLD  S  TO REVERSE OUT":"");const lz=p.z-PA.position.z;
     if(doorOpen&&lz>26&&!S.exit){S.exit=1;S.slow=1.9}
-    if(doorOpen&&lz>42&&sim.gnd>=3&&p.y<PADH+2.6){S.exit=2;startDrive()}}
+    sim.d.rev=5.6;if(doorOpen&&lz>34&&sim.gnd>=3&&p.y<PADH+2.6){S.exit=2;startDrive()}}
   else if(ph==="WIN"){S.ctl=park;S.stopT=(FB.sp!==undefined&&FB.sp<.5&&Math.abs(S.gz-8)<2)?S.stopT+rdt:0;if(!S.glued)glue();if(S.stopT>1.5&&!S.closing){S.closing=true;FB.free=true}}
   else if(ph==="FAIL")S.ctl=coast;else if(playing())S.ctl=inp;else S.ctl=park;
-  S.slow=Math.max(0,S.slow-rdt);
+  S.slow=Math.max(0,S.slow-rdt);S.crashT=Math.max(0,(S.crashT||0)-rdt);
   stepPhysics(dt);S.dashCd=Math.max(0,S.dashCd-rdt);gun(dt,!!inp.fire&&playing());aimTurret(dt);H.update(dt,PL,S.phase==="INFIL"&&playing());T.update(dt,PL);trainTick();
   if(playing()){S.time+=rdt;if(S.t-S.lastHit>5)S.hp=Math.min(100,S.hp+3*dt);
     if(p.y<-30)fail(ph==="ESCAPE"?"You missed the extraction plane.":"You fell.");
-    if(ph==="DRIVE"){En.script(PL);if(p.z<Z.fac+185&&!S.codes)fail("You skipped the door codes – the facility is sealed.");else if(p.z<Z.fac+185){S.phase="INFIL";S.objKey="";A.setMood("infil");checkpoint("Facility perimeter","INFIL");En.sentries(true);
+    if(ph==="DRIVE"){if(!T.armed||S.codes)En.script(PL);if(p.z<Z.fac+185&&!S.codes)fail("You skipped the door codes – the facility is sealed.");else if(p.z<Z.fac+185){S.phase="INFIL";S.objKey="";A.setMood("infil");checkpoint("Facility perimeter","INFIL");En.sentries(true);
       lower("MERIDIAN RESEARCH FACILITY","Restricted · lethal force authorised");say([["HANDLER: The gate runs on its own power line. Shoot both generators outside the wall.",4]])}}
     if(S.phase==="INFIL")heistTick();
     if(S.phase==="INFIL"&&H.step===3&&Math.hypot(p.x-12,p.z-(F-30))<8.5&&p.y<BH+4){
@@ -260,13 +295,17 @@ function update(dt,rdt){
       if(S.timerOn){S.timer-=dt;if(Math.floor(S.timer)!==Math.floor(S.timer+dt)&&S.timer<20)A.beep(880);
         if(S.timer<=0){S.timerOn=false;if(Math.hypot(p.x,p.z-F)<200)fail("Caught in the blast.");else{FX.explode(0,BH+8,F,24);A.boom(2);S.shake=1.2}}}
       collapseEvents(dt);
-      if(!PB.visible&&p.z<F-100){spawnPlane();say([["HANDLER: I've got you. Extraction is inbound on its own clock – it won't slow down for you.",3.6],["HANDLER: Hit the dune ramp at the cliff edge and jump. Don't lift!",3.4]])}
+      if(!PB.visible&&p.z<F-100){spawnPlane();say([["HANDLER: I've got you. Extraction's inbound – she comes over the ridge high, drops down, then paces you to the cliff.",4.4],["HANDLER: When she levels out low over the bay, hit the dune ramp and jump. Don't lift!",4]])}
       if(PB.visible&&p.z<Z.plateau+120)En.cullBehind(p.z,60);
       if(PB.visible&&!S.glued&&!S.fin&&FB.z<PZT-420)fail("The extraction plane left without you.");
-      if(S.cp.label!=="Extraction approach"&&p.z<Z.plateau+300){const t=S.timer;checkpoint("Extraction approach","ESCAPE");S.cp.timer=t}
+      if(S.cp&&S.cp.label!=="Extraction approach"&&p.z<Z.plateau+300){const t=S.timer;checkpoint("Extraction approach","ESCAPE");S.cp.timer=t}
       if(!S.fin&&PB.visible&&p.z<Z.cliff+10&&sim.gnd===0&&p.y>-5){S.fin=true;S.finT=0}
       if(S.fin)S.finT+=rdt;
-      if(PB.visible){PB.worldToLocal(_v.copy(p));const inBay=Math.abs(_v.x)<5&&_v.z>-26&&_v.z<36&&_v.y>-.5&&_v.y<4&&sim.gnd>0;S.inBay=inBay?S.inBay+1:0;if(S.inBay>15)win()}}}
+      if(PB.visible){PB.worldToLocal(_v.copy(p));const bx=Math.abs(_v.x),by=_v.y,bz=_v.z;
+        const inBay=bx<5&&bz>-26&&bz<36&&by>-.5&&by<4&&sim.gnd>0;
+        const snag=bx<9&&bz>12&&bz<48&&by>-.8&&by<9&&(sim.gnd===0||S.fin)&&FB.y<32;
+        S.inBay=inBay?S.inBay+1:0;
+        if(S.inBay>8||snag)win()}}}
   if(ph==="FAIL"){S.failT+=rdt;if(S.failT>2.8){if(S.mode==="easy"&&S.cp&&S.lives>0)respawn();else newGame()}}
   if(ph==="WIN")S.finT+=rdt;if(S.phase==="ESCAPE"&&S.slow>0)S.coreT+=rdt;
   if(S.fires.length&&S.phase!=="ESCAPE")collapseEvents(dt);
@@ -278,6 +317,7 @@ function update(dt,rdt){
   PA.beacon.intensity=(ph==="INTRO"||ph==="BRIEF"||ph==="READY")?Math.max(0,Math.sin(S.t*5))*26:0;
   if(PA.visible&&(ph==="INTRO"||ph==="BRIEF"||ph==="READY"||S.paFly))for(let i=0;i<1;i++){const a=rnd(0,6.28),r=rnd(7,15),gy=terrain(Math.cos(a)*r,PA.position.z+Math.sin(a)*r);
     FX.dust.emit(Math.cos(a)*r,gy+.3,PA.position.z+Math.sin(a)*r,Math.cos(a)*rnd(5,10),rnd(.2,1.2),Math.sin(a)*rnd(5,10),rnd(1.6,3),rnd(1.2,2),{r:.84,g:.72,b:.54,grow:2.5,drag:.9,alpha:.1})}
+  if(PB.visible&&Math.random()<dt*60){PB.updateMatrixWorld(true);for(const ex of[-14,-27,14,27]){const e=PB.localToWorld(new V3(ex,7.8,-1.6)),b=PB.localToWorld(new V3(ex,7.8,6));FX.fire.emit(e.x,e.y,e.z,(b.x-e.x)*4+rnd(-.6,.6),rnd(-.4,.6),(b.z-e.z)*4+rnd(-.6,.6),rnd(.6,1.1),rnd(.25,.45),{r:1,g:.55,b:.2,grow:2.2,drag:2.5,alpha:.35})}}
   FX.wheelDust(sim,dt);FX.update(dt);
   PL.alive=playing();En.update(dt,PL,playing()||ph==="WIN"&&false);
   sun.position.set(p.x+sunDir.x*220,p.y+sunDir.y*220,p.z+sunDir.z*220);sun.target.position.set(p.x,p.y,p.z);sky.position.set(p.x,0,p.z);
@@ -347,7 +387,8 @@ function hud(rdt){const sp=PL.speed;$("hp").firstChild.style.width=clamp(S.hp,0,
   $("heat").firstChild.style.width=S.heat*100+"%";$("heat").firstChild.style.background=S.over?"#ff2a1a":"#ff9a3a";$("dgb").firstChild.style.width=(1-clamp(S.dashCd/1.8,0,1))*100+"%";
   if(playing())prompt_(En.warn?(En.warn>1?"⚠ LOCKED ON – DODGE!  (Q / E)":"⚠ TARGETED – break line of sight"):"");
   const xh=$("xh");if(playing()&&!S.glued&&!document.body.classList.contains("cine")){const F2=sim.frame(),t=En.pickTarget(PL,F2.f),k=t?XV.set(t.x,t.y,t.z):XV.set(p.x+F2.f.x*70,p.y+F2.f.y*70+.5,p.z+F2.f.z*70);
-    cam.updateMatrixWorld(true);k.project(cam);if(k.z<1&&k.z>-1){xh.style.display="block";xh.style.left=(k.x*.5+.5)*innerWidth+"px";xh.style.top=(-k.y*.5+.5)*innerHeight+"px";xh.className=t?"t":""}else xh.style.display="none"}else xh.style.display="none"}
+    if(mouseMode()){xh.style.display="block";xh.style.left=((MOUSE.x*.5+.5)*innerWidth)+"px";xh.style.top=((-MOUSE.y*.5+.5)*innerHeight)+"px";xh.className=t?"t":""}
+    else{cam.updateMatrixWorld(true);k.project(cam);if(k.z<1&&k.z>-1){xh.style.display="block";xh.style.left=(k.x*.5+.5)*innerWidth+"px";xh.style.top=(-k.y*.5+.5)*innerHeight+"px";xh.className=t?"t":""}else xh.style.display="none"}}else xh.style.display="none"}
 const XV=new V3();
 $("nm").value=NAME==="Raptor"?"":NAME;
 $("bE").onclick=()=>{S.mode="easy";$("bE").className="sel";$("bH").className=""};$("bH").onclick=()=>{S.mode="hard";$("bH").className="sel";$("bE").className=""};
@@ -356,14 +397,16 @@ $("go").onclick=async()=>{NAME=$("nm").value.trim()||"Raptor";try{localStorage.s
 $("go").disabled=false;$("go").textContent="▶ START";
 $("pResume").onclick=togglePause;$("pRestart").onclick=()=>{togglePause();if(S.cp&&S.mode==="easy"&&playing())respawn();else newGame()};$("pMute").onclick=()=>A.mute();$("pQuit").onclick=()=>location.reload();
 placeInBay();
-HUD.init();globalThis.__g={S,sim,body,En,W,PA,PB,FB,PL,p,v,world,newGame,respawn,terrain,Z,keys,A,FX,cam,inp};
+HUD.init();globalThis.__g={S,sim,body,En,W,PA,PB,FB,PL,p,v,world,newGame,respawn,terrain,Z,keys,A,FX,cam,inp,T,H,roadX};
 let last=null;
 function frame(now){requestAnimationFrame(frame);if(last===null)last=now;const rdt=Math.min(.05,(now-last)/1000);last=now;
   if(S.paused){FX.render(0);return}
   if(S.phase!=="TITLE"){update(rdt*S.ts,rdt);FX.u.fade=Math.max(0,FX.u.fade-rdt*.5)}
   else{S.t+=rdt;FX.update(rdt)}
-  const dtc=S.phase==="TITLE"?rdt:rdt;updateCam(dtc);
+  W.tick(rdt);const dtc=S.phase==="TITLE"?rdt:rdt;updateCam(dtc);
+  if(S.phase!=="TITLE")FX.dust.emit(cam.position.x+rnd(-30,30),cam.position.y+rnd(-6,6),cam.position.z+rnd(-30,30),.5+rnd(-.2,.2),rnd(-.05,.05),rnd(-.2,.2),.18,5,{r:1,g:.86,b:.6,grow:.1,drag:.1,alpha:.14});
   if(S.phase!=="TITLE"){radar();hud(rdt)}
-  const hs=PL.speed;FX.u.blur=lerp(FX.u.blur,(playing()&&S.camMode!==2?clamp((hs-24)/36,0,1):0)*.8,Math.min(1,rdt*4));FX.u.flash=Math.max(0,FX.u.flash-rdt*1.6);
+  const hs=PL.speed,spdK=clamp((hs-11)/30,0,1),airK=S.fin?clamp(S.finT*1.5,0,1):0;
+  FX.u.blur=lerp(FX.u.blur,playing()&&S.camMode!==2?Math.min(1,spdK*.9+airK*.2):0,Math.min(1,rdt*4));FX.u.flash=Math.max(0,FX.u.flash-rdt*1.6);
   FX.u.ca=.0005+Math.min(hs,60)*.00001+S.shake*.001;FX.render(rdt)}
 requestAnimationFrame(frame);
