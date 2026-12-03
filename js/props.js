@@ -12,7 +12,7 @@ const clear=(x,z,r)=>{if(Math.abs(x)>1280||z<-2560||z>330)return false;
  return true};
 function near(x,z,lo,hi,r=16){const o=(R()<.5?-1:1)*rnd(lo,hi);return clear(x+o,z,r)?{x:x+o,z:z}:null}
 const wrap=(fn,dt,c)=>{if(!c.visible){c.visible=true}return c};
-function load(THREE,base,url){return new Promise((res,rej)=>{try{new GLTFLoader().load(base+url,g=>{try{res(g.scene)}catch(e){rej(e)}},undefined,e=>rej(e||new Error("load fail "+url)))}catch(e){rej(e)}})}
+function load(THREE,base,url){return new Promise((res,rej)=>{let done=false;const to=setTimeout(()=>{if(!done){done=true;rej(new Error("timeout "+url))}},1e4);try{new GLTFLoader().load(base+url,g=>{if(done)return;done=true;clearTimeout(to);try{res(g.scene)}catch(e){rej(e)}},undefined,e=>{if(done)return;done=true;clearTimeout(to);rej(e||new Error("load fail "+url))})}catch(e){if(!done){done=true;clearTimeout(to);rej(e)}}})}
 function partsOf(THREE,root){root.updateMatrixWorld(true);const by=new Map();
  root.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||!m.geometry||!m.material)return;const Mt=Array.isArray(m.material)?m.material[0]:m.material;
   let g=m.geometry.clone();g.applyMatrix4(m.matrixWorld);
