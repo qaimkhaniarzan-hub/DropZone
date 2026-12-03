@@ -14,7 +14,7 @@ export function buildWorld(ctx){
    world.createCollider(RAPIER.ColliderDesc.heightfield(nz,nx,h,{x:X1-X0,y:1,z:Z1-Z0}).setTranslation((X0+X1)/2,0,(Z0+Z1)/2).setFriction(1));
    const b=(hx,hy,hz,x,y,z)=>world.createCollider(RAPIER.ColliderDesc.cuboid(hx,hy,hz).setTranslation(x,y,z));
    b(5,300,1600,-700,0,-1150);b(5,300,1600,700,0,-1150);b(700,300,5,0,0,395);b(700,300,5,0,0,-2695)}
-  {const geo=new THREE.PlaneGeometry(2800,3100,560,620);geo.rotateX(-Math.PI/2);geo.translate(0,0,-1150);
+  {const geo=new THREE.PlaneGeometry(2800,3100,420,470);geo.rotateX(-Math.PI/2);geo.translate(0,0,-1150);
    const P=geo.attributes.position,C=new Float32Array(P.count*3);
    for(let i=0;i<P.count;i++)P.setY(i,terrain(P.getX(i),P.getZ(i)));
    geo.computeVertexNormals();
@@ -154,7 +154,13 @@ export function buildWorld(ctx){
    for(let i=0;i<14;i++){const m=new THREE.Mesh(tg,tm),s=rnd(.7,1.4);m.scale.setScalar(s);m.castShadow=true;scene.add(m);TW.push({m,s,x:rnd(-550,550),z:rnd(-2100,0),sp:rnd(2,4.5)})}
    W.tick=dt=>{for(const t of TW){t.x+=wx*t.sp*dt;t.z+=wz*t.sp*dt;if(t.x>560||t.z>60){t.x=rnd(-560,-300);t.z=rnd(-2150,-900)}
      t.m.position.set(t.x,terrain(t.x,t.z)+1.2*t.s,t.z);t.m.rotateOnWorldAxis(ax,t.sp*dt/(1.2*t.s))}}}
-  W.B=B;W.F=F;
+  W.cull=[];W.buildCull=root=>{W.cull.length=0;root.updateMatrixWorld(true);
+root.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh)||o.userData.dzNoCull)return;const g=o.geometry;if(!g)return;
+if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return;
+const c=g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld),sc=new THREE.Vector3().setFromMatrixScale(o.matrixWorld),r=g.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z);
+const d=r<2.5?220:r<8?420:r<25?1000:r<90?2200:1e9;W.cull.push({o,c,d2:d*d})})};
+W.cullTick=p=>{const L=W.cull;for(let i=0;i<L.length;i++){const e=L[i];e.o.visible=p.distanceToSquared(e.c)<e.d2}};
+W.B=B;W.F=F;
   W.fireSites=[[-62,F+30],[0,F-12],[-62,F-46],[62,F-40],[50,F+32],[-84,F+84],[84,F-84]];
   W.makePlane=(x,y,z)=>{const g=new THREE.Group(),m=0x707a85,d=0x474d55,sk=mat(0x7d8792,{metalness:.35,roughness:.5});g.name="C-17 plane";g.userData.editorExclude=true;
     box(11,.6,56,d,0,-.3,0,g);box(.6,9,56,m,-5.2,4.2,0,g);box(.6,9,56,m,5.2,4.2,0,g);box(11,.6,56,m,0,8.7,0,g);box(11,9,.6,m,0,4.2,-28,g);

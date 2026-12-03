@@ -33,14 +33,14 @@ addEventListener("resize",()=>{renderer.setSize(innerWidth,innerHeight);cam.aspe
 const sky=new Sky();sky.scale.setScalar(4500);scene.add(sky);{const u=sky.material.uniforms;u.turbidity.value=8;u.rayleigh.value=1.2;u.mieCoefficient.value=.003;u.mieDirectionalG.value=.8}
 const sunDir=new V3().setFromSphericalCoords(1,Math.PI/2-.5,.7);sky.material.uniforms.sunPosition.value.copy(sunDir);
 const hemi=new THREE.HemisphereLight(0x9fb6ff,0x9a6440,.85),sun=new THREE.DirectionalLight(0xffc98a,2.25);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:500});sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:500});sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;
 scene.add(hemi,sun,sun.target);
 if(!HEADLESS){try{const {RGBELoader}=await import("three/addons/loaders/RGBELoader.js");new RGBELoader().load("assets/hdr/desert_sunset.hdr",h=>{h.mapping=THREE.EquirectangularReflectionMapping;scene.background=h;scene.environment=h;scene.environmentIntensity=.48;scene.backgroundIntensity=.58;sky.visible=false},undefined,e=>console.warn("hdr:",e))}catch(e){console.warn("env map:",e)}}
 const world=new RAPIER.World({x:0,y:-9.81,z:0});world.timestep=FIX;try{world.integrationParameters.numSolverIterations=8}catch(e){}
 const ctx={THREE,RAPIER,world,scene,renderer,cam,headless:HEADLESS,sunLight:sun,sunDir};
 const A=createAudio({status});ctx.A=A;
 const FX=await initFX(ctx);ctx.FX=FX;
-if(SOFT){FX.tier=0;if(FX.post){FX.post.bloom.enabled=false;FX.post.gtao.enabled=false;FX.post.bokeh.enabled=false}}
+if(SOFT){FX.locked=true;FX.applyTier(0)}
 let STATS=location.search.includes("stats");if(STATS)document.body.classList.add("stats");
 addEventListener("keydown",e=>{if(e.code==="F3"){STATS=!STATS;document.body.classList.toggle("stats",STATS);renderer.info.autoReset=!STATS}});
 const ST={a:0,n:0,t:0};renderer.info.autoReset=!STATS;
@@ -431,6 +431,8 @@ globalThis.__dzReady=true;try{sessionStorage.removeItem("dzBootTries")}catch(e){
 $("go").disabled=false;$("go").textContent="▶ START";
 $("pResume").onclick=togglePause;$("pRestart").onclick=()=>{togglePause();if(S.cp&&S.mode==="easy"&&playing())respawn();else newGame()};$("pMute").onclick=()=>A.mute();$("pQuit").onclick=()=>location.reload();
 placeInBay();
+if(r&&r.root)r.root.traverse(o=>{o.userData.dzNoCull=true});[PA,PB].forEach(g=>g.traverse(o=>{o.userData.dzNoCull=true}));
+try{W.buildCull(scene)}catch(e){console.warn("cull:",e)}
 HUD.init();globalThis.__g={S,sim,body,En,W,PA,PB,FB,PL,p,v,world,newGame,respawn,terrain,Z,keys,A,FX,cam,inp,T,H,roadX};
 const editor=createEditor(THREE,{scene,cam,renderer,world,getPhase:()=>S.phase,getPaused:()=>S.paused,setPaused:on=>{if(S.paused!==on)togglePause()}});globalThis.__dzEditor=editor;
 if(location.search.includes("auto")||location.search.includes("perf")){setTimeout(async()=>{try{await A.init()}catch(e){}try{const t=$("title");if(t)t.style.display="none";newGame()}catch(e){document.title="AUTOFAIL "+e.message}},500)}
@@ -442,11 +444,12 @@ if(PERF){PERF.a+=rawMs;PERF.n++;PERF.t+=rawMs;if(PERF.t>1000){const ri=renderer.
   if(S.paused){editor.update();FX.render(0);return}
   if(S.phase!=="TITLE"){update(rdt*S.ts,rdt);FX.u.fade=Math.max(0,FX.u.fade-rdt*.5)}
   else{S.t+=rdt;FX.update(rdt)}
-  W.tick(rdt);const dtc=S.phase==="TITLE"?rdt:rdt;if(editor.active)editor.update();else updateCam(dtc);
+  W.tick(rdt);try{W.cullTick(cam.position)}catch(e){}const dtc=S.phase==="TITLE"?rdt:rdt;if(editor.active)editor.update();else updateCam(dtc);
   if(S.phase!=="TITLE")FX.dust.emit(cam.position.x+rnd(-30,30),cam.position.y+rnd(-6,6),cam.position.z+rnd(-30,30),.5+rnd(-.2,.2),rnd(-.05,.05),rnd(-.2,.2),.18,5,{r:1,g:.86,b:.6,grow:.1,drag:.1,alpha:.14});
   if(S.phase!=="TITLE"){radar();hud(rdt)}
   const hs=PL.speed,spdK=clamp((hs-11)/30,0,1),airK=S.fin?clamp(S.finT*1.5,0,1):0;
   FX.u.blur=lerp(FX.u.blur,playing()&&S.camMode!==2?Math.min(1,spdK*.9+airK*.2):0,Math.min(1,rdt*4));FX.u.flash=Math.max(0,FX.u.flash-rdt*1.6);
   FX.u.ca=.0005+Math.min(hs,60)*.00001+S.shake*.001;FX.render(rdt);
-if(STATS){ST.a+=rawMs;ST.n++;ST.t+=rawMs;if(ST.t>500){const ri=renderer.info,av=ST.a/ST.n;$("stats").textContent=(1000/av).toFixed(0)+" fps · "+av.toFixed(1)+" ms\n"+ri.render.calls+" calls · "+(ri.render.triangles/1e3).toFixed(0)+"k tris"+(SOFT?"\n⚠ SOFTWARE RENDERER":"");ST.a=0;ST.n=0;ST.t=0}}}
+FX.tick(rdt);
+if(STATS){ST.a+=rawMs;ST.n++;ST.t+=rawMs;if(ST.t>500){const ri=renderer.info,av=ST.a/ST.n;$("stats").textContent=(1000/av).toFixed(0)+" fps · "+av.toFixed(1)+" ms · tier "+FX.tier+"\n"+ri.render.calls+" calls · "+(ri.render.triangles/1e3).toFixed(0)+"k tris"+(SOFT?"\n⚠ SOFTWARE RENDERER":"");ST.a=0;ST.n=0;ST.t=0}}}
 requestAnimationFrame(frame);
