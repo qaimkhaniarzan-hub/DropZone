@@ -51,6 +51,8 @@ body.cine #sub{bottom:13vh}
 #title button.sel{background:#ffd27a;color:#000}#title button:disabled{opacity:.4}
 #nm{font-size:22px;padding:10px 14px;width:260px;text-align:center;background:#0008;border:2px solid #ffd27a;color:#fff;margin:6px}
 #st{font-size:12px;opacity:.6;white-space:pre-line;margin-top:10px}
+#stats{display:none;position:fixed;left:10px;bottom:10px;z-index:30;pointer-events:none;background:#0009;border:1px solid #ffffff33;padding:6px 10px;font:12px/1.5 ui-monospace,Consolas,monospace;color:#cfe6ff;white-space:pre;letter-spacing:.4px}
+body.stats #stats{display:block}
 #pause{display:none;position:fixed;inset:0;z-index:12;background:#000b;align-items:center;justify-content:center}
 body.paused #pause{display:flex}
 .pbox{display:flex;flex-direction:column;align-items:stretch;min-width:340px;padding:26px 34px;border:2px solid #ffd27a;background:#140b05ee;text-align:center}

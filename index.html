@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="./css/style.css">
 </head><body>
 <canvas id="gl"></canvas>
+<div id="stats"></div>
 <div class="lb" id="lbt"></div><div class="lb" id="lbb"></div>
 <div id="hud">
   <div id="hit"></div>
@@ -48,6 +49,27 @@
   <p><b>W</b> throttle &nbsp; <b>S</b> brake / reverse &nbsp; <b>A/D</b> steer &nbsp; <b>SPACE</b> handbrake &nbsp; <b>LMB / F</b> machine gun &nbsp; <b>Q / E</b> dodge-hop &nbsp; <b>C</b> camera &nbsp; <b>R</b> checkpoint &nbsp; <b>M</b> mute &nbsp; <b>P / ESC</b> pause<br>A red laser means a turret is locking you: it fires where you will be, so sidestep (Q/E), change speed, or get behind cover.</p>
   <button id="go" disabled>LOADING…</button><div id="build" style="opacity:.5;font-size:12px;margin-top:6px"></div><div id="st"></div>
 </div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>
-<script type="module" src="./js/main.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/","rapier":"./vendor/rapier/rapier.es.js"}}</script>
+<script type="module">
+// A single blocked request (antivirus scan, flaky loopback) would otherwise leave
+// the page stuck on LOADING forever. Retry the entry module, then fall back to a
+// full reload: a failed module fetch is cached per document, so a reload is the
+// only way to give the import graph another chance.
+(function () {
+  const KEY = "dzBootTries", go = document.getElementById("go"), st = document.getElementById("st");
+  const tries = () => Number(sessionStorage.getItem(KEY) || 0);
+  function fail(why) {
+    console.error("boot failed:", why);
+    const n = tries();
+    if (n >= 2) { st.textContent = "Could not load the game. Please refresh the page."; return; }
+    try { sessionStorage.setItem(KEY, String(n + 1)); } catch (e) {}
+    st.textContent = "reloading…";
+    setTimeout(() => location.reload(), 500);
+  }
+  (async () => {
+    try { await import("./js/main.js?" + Date.now()); } catch (e) { fail(e); }
+  })();
+  setTimeout(() => { if (!window.__dzReady && !window.__g && go && go.disabled) fail("timeout"); }, 40000);
+})();
+</script>
 </body></html>

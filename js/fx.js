@@ -30,16 +30,21 @@ export async function initFX(ctx){
   FX.rings=[];FX.flash=new THREE.PointLight(0xffa860,0,120,1.6);scene.add(FX.flash);FX.flashDecay=0;
   FX.smoke=(x,y,z,s=3)=>FX.dust.emit(x+rnd(-1,1),y,z+rnd(-1,1),rnd(-1,1),rnd(3,6),rnd(-1,1),s*rnd(.7,1.3),rnd(3,6),{r:.1,g:.1,b:.1,grow:4,drag:.3,grav:-.5,alpha:.5});
   FX.flame=(x,y,z,s=2)=>FX.fire.emit(x+rnd(-1,1),y,z+rnd(-1,1),rnd(-1,1),rnd(3,7),rnd(-1,1),s*rnd(.6,1.2),rnd(.5,1),{r:1,g:rnd(.3,.6),b:.1,grow:1,drag:1,grav:-1,alpha:.8});
-  FX.update=dt=>{FX.dust.update(dt);FX.fire.update(dt);FX.flash.intensity*=Math.exp(-7*dt);
+  FX.update=dt=>{FX.dust.update(dt);FX.fire.update(dt);FX.flash.intensity*=Math.exp(-7*dt);FX.tick&&FX.tick(dt);
     for(let i=FX.rings.length-1;i>=0;i--){const r=FX.rings[i];r.t+=dt;const k=r.t/.7;r.m.scale.setScalar(1+k*r.s*7);r.m.material.opacity=Math.max(0,.7*(1-k));if(k>=1){scene.remove(r.m);FX.rings.splice(i,1)}}};
   try{const {Lensflare,LensflareElement}=await import("three/addons/objects/Lensflare.js");const lf=new Lensflare(),t1=tex((g,s)=>{const gr=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);gr.addColorStop(0,"rgba(255,245,220,1)");gr.addColorStop(.2,"rgba(255,200,120,.6)");gr.addColorStop(1,"rgba(255,160,60,0)");g.fillStyle=gr;g.fillRect(0,0,s,s)},256),
     t2=tex((g,s)=>{g.strokeStyle="rgba(255,190,110,.6)";g.lineWidth=3;g.beginPath();g.arc(s/2,s/2,s*.4,0,6.28);g.stroke()},128);
     lf.addElement(new LensflareElement(t1,420,0,new THREE.Color(1,.85,.6)));lf.addElement(new LensflareElement(t2,90,.45));lf.addElement(new LensflareElement(t2,160,.7,new THREE.Color(.6,.8,1)));lf.addElement(new LensflareElement(t1,50,1));ctx.sunLight.add(lf)}catch(e){}
-  FX.post=null;FX.u={blur:0,fade:0,flash:0,vig:.34,grain:.02,ca:.0006,sat:1.25};
+  FX.post=null;FX.u={blur:0,fade:0,flash:0,vig:.34,grain:.02,ca:.0006,sat:1.25,dof:0,focus:24};
+FX.tier=2;FX.fps=60;
   if(!ctx.headless){try{
-    const [{EffectComposer},{RenderPass},{UnrealBloomPass},{ShaderPass},{OutputPass}]=await Promise.all(["EffectComposer","RenderPass","UnrealBloomPass","ShaderPass","OutputPass"].map(n=>import(`three/addons/postprocessing/${n}.js`)));
-    const size=renderer.getSize(new THREE.Vector2()),comp=new EffectComposer(renderer);comp.addPass(new RenderPass(scene,cam));
-    const bloom=new UnrealBloomPass(size,.42,.5,1.0);comp.addPass(bloom);
+    const [{EffectComposer},{RenderPass},{UnrealBloomPass},{ShaderPass},{OutputPass},{GTAOPass},{BokehPass}]=await Promise.all(["three/addons/postprocessing/EffectComposer.js","three/addons/postprocessing/RenderPass.js","three/addons/postprocessing/UnrealBloomPass.js","three/addons/postprocessing/ShaderPass.js","three/addons/postprocessing/OutputPass.js","three/addons/postprocessing/GTAOPass.js","three/addons/postprocessing/BokehPass.js"].map(u=>import(u)));
+    const size=renderer.getSize(new THREE.Vector2()),DPR=Math.min(devicePixelRatio,1.0);
+const rt=new THREE.WebGLRenderTarget(Math.max(2,Math.round(size.x*DPR)),Math.max(2,Math.round(size.y*DPR)),{type:THREE.HalfFloatType,samples:0});
+const comp=new EffectComposer(renderer,rt);comp.addPass(new RenderPass(scene,cam));
+const gtao=new GTAOPass(scene,cam,rt.width,rt.height);gtao.output=GTAOPass.OUTPUT.Default;gtao.blendIntensity=.95;gtao.enabled=false;comp.addPass(gtao);
+    const bloom=new UnrealBloomPass(size,.32,.55,1.02);comp.addPass(bloom);
+const bokeh=new BokehPass(scene,cam,{focus:24,aperture:.0009,maxblur:.0075});bokeh.enabled=false;
     const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},blur:{value:0},fade:{value:0},flash:{value:0},vig:{value:.42},grain:{value:.045},ca:{value:.0016},sat:{value:1.08}},
       vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader:`uniform sampler2D tDiffuse;uniform float time,blur,fade,flash,vig,grain,ca,sat;varying vec2 vUv;
@@ -51,7 +56,9 @@ export async function initFX(ctx){
         col=clamp(col,0.,1.);col=col*col*(3.-2.*col)*.25+col*.75;
         col*=1.-vig*smoothstep(.25,.85,d*1.25);col+=(h(vUv*1000.)-.5)*grain;
         col=mix(col,vec3(1.),flash);col*=1.-fade;gl_FragColor=vec4(col,1.);}`});
-    comp.addPass(new OutputPass());comp.addPass(grade);FX.post={comp,grade,bloom};
-    FX.resize2=()=>{comp.setSize(innerWidth,innerHeight);FX.resize()};addEventListener("resize",FX.resize2)}catch(e){console.warn("post-processing disabled:",e)}}
-  FX.render=(dt)=>{if(FX.post){const u=FX.u,g=FX.post.grade.uniforms;g.time.value=(g.time.value+dt)%100;g.blur.value=u.blur;g.fade.value=u.fade;g.flash.value=u.flash;g.vig.value=u.vig;g.grain.value=u.grain;g.ca.value=u.ca;g.sat.value=u.sat;FX.post.comp.render(dt)}else renderer.render(scene,cam)};
+    comp.addPass(new OutputPass());comp.addPass(grade);FX.post={comp,grade,bloom,gtao,bokeh,dpr:DPR};
+    FX.resize2=()=>{const d=(FX.post&&FX.post.dpr)||DPR;comp.setSize(Math.round(innerWidth*d),Math.round(innerHeight*d));FX.resize()};addEventListener("resize",FX.resize2)}catch(e){console.warn("post-processing disabled:",e)}}
+FX.render=(dt)=>{if(FX.post){const u=FX.u,g=FX.post.grade.uniforms;g.time.value=(g.time.value+dt)%100;g.blur.value=u.blur;g.fade.value=u.fade;g.flash.value=u.flash;g.vig.value=u.vig;g.grain.value=u.grain;g.ca.value=u.ca;g.sat.value=u.sat;FX.post.gtao.enabled=false;FX.post.bokeh.enabled=false;FX.post.comp.render(dt)}else renderer.render(scene,cam)};
+FX.setFocus=pt=>{if(pt)FX.u.focus=Math.max(1,cam.position.distanceTo(pt))};
+FX.tick=(dt)=>{if(!FX.post)return;FX.fps+=((1/Math.max(dt,1e-3))-FX.fps)*.02;FX._t=(FX._t||0)+dt;if(FX._t>2.5){FX._t=0;if(globalThis.__dzQuality==null){if(FX.fps<40&&FX.tier>1)FX.tier=1;else if(FX.fps<32&&FX.tier>0)FX.tier=0;else if(FX.fps>57&&FX.tier<2)FX.tier=2}}};
   return FX}
