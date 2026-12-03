@@ -30,7 +30,7 @@ function place(THREE,scene,name,parts,list,o={}){if(!list.length||!parts.length)
   for(let i=0;i<ts.length;i++){const t=ts[i];q.setFromAxisAngle(UP,t.ry||0);sc.setScalar(t.s||1);v.set(t.x,t.y||0,t.z);m4.compose(v,q,sc);im.setMatrixAt(i,m4)}
   im.instanceMatrix.needsUpdate=true;im.castShadow=o.cast!==false;im.receiveShadow=true;im.name=name;im.computeBoundingSphere();scene.add(im)}
  return list.length}
-export async function decorate(ctx){const {THREE,scene,W,status}=ctx,base="assets/models/";
+export async function decorate(ctx){const {THREE,scene,W,status}=ctx,base="assets/models/desert_opt/";
  const say=t=>{try{status(t)}catch(e){}};
  const defs=[
   {k:"mesaL",u:"desert/mesa_large.glb",cast:false,n:12,s:[.9,1.9],far:true},
