@@ -1,6 +1,6 @@
 import {Z,PADH,terrain,roadX,trackX,clamp,lerp,rnd,sm} from './core.js';
 export function buildWorld(ctx){
-  const {THREE,RAPIER,world,scene}=ctx,W={obs:[],lamps:[],spin:[],blink:[],fires:[],towers:[],turretSpots:[],doors:{}};
+  const {THREE,RAPIER,world,scene}=ctx,W={obs:[],lamps:[],spin:[],blink:[],fires:[],towers:[],turretSpots:[],doors:{},plantPoses:[],drumPoses:[],wreckPoses:[],procWrecks:[]};
   W.PLANE_SCALE=1.3;W.PLANE_DOOR_LOCAL_Z=7.9986290932*W.PLANE_SCALE;W.PLANE_RAMP_HINGE_Z=28;W.PLANE_ROOT_Y=8.0767326355*W.PLANE_SCALE;W.PLANE_ROOT_Z=W.PLANE_RAMP_HINGE_Z-W.PLANE_DOOR_LOCAL_Z;
   const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:.05},o));
   const box=(w,h,d,c,x=0,y=0,z=0,par=scene,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==="object"?c:mat(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m};
@@ -77,8 +77,8 @@ export function buildWorld(ctx){
      put(0,0,2.1,0,0,1);
      put(1,-.65*a,1.5+h1,0,Math.PI/2,a);put(2,-1.1*a,2.2+h1,0,0,a);put(3,.65*a,2+h2,0,Math.PI/2,a);put(4,1.1*a,2.7+h2,0,0,a);
      if(Math.abs(x-roadX(z))<75)world.createCollider(RAPIER.ColliderDesc.cylinder(2.1*s,.42*s).setTranslation(x,y+2.1*s,z).setFriction(.4));
-     k++}
-   for(const m of ims)m.count=k}
+     W.plantPoses.push({x,z,s});k++}
+   for(const m of ims)m.count=k;W.instPlants=ims}
   function shack(x,z,rot=0){const y=terrain(x,z)-.5,g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);
     box(9,4,7,0xb8a283,0,2,0,g);box(10,.4,8,0x6b4f3a,0,4.2,0,g);box(1.6,2.6,.2,0x2a2018,2,1.3,3.52,g);box(2,1.4,.2,0x1c2a30,-2.4,2.4,3.52,g);
     const c=Math.cos(rot),s=Math.sin(rot);const hx=Math.abs(c)*4.6+Math.abs(s)*3.6,hz=Math.abs(s)*4.6+Math.abs(c)*3.6;W.obs.push({x0:x-hx,x1:x+hx,z0:z-hz,z1:z+hz});
@@ -135,17 +135,17 @@ export function buildWorld(ctx){
      if(Math.abs(x)>1350||z<-2650||z>350||(Math.abs(x)<700&&z>-2300&&z<200))continue;
      const y=terrain(x,z);if(y<-5)continue;const h=rnd(25,90),s=rnd(30,70);
      d.position.set(x,y+h/2-4,z);d.rotation.set(0,0,0);d.scale.set(s,h,s);d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k,col.setHSL(rnd(.02,.07),rnd(.4,.7),rnd(.45,.62)));k++}
-   im.count=k;scene.add(im)}
+   im.count=k;W.instMesas=im;scene.add(im)}
   {// burnt-out wrecks, oil drums and rolling tumbleweeds across the flats
    const bodyC=[0x8a4a2a,0x2f5d8a,0x5d5a52],wh=mat(0x161616,{roughness:1}),glass=mat(0x1d2a33,{roughness:.2,metalness:.5}),
      dr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.45,.45,1.1,10),mat(0xffffff,{roughness:.6,metalness:.3}),70),dd=new THREE.Object3D(),dc=new THREE.Color(),DC=[0xc0392b,0x2f6fb0,0xe0a020,0x3a8a4a];
    let nd=0,nw=0;
    for(let t=0;t<2000&&nd<70;t++){const z=rnd(-2150,60),x=roadX(z)+(Math.random()<.5?-1:1)*rnd(16,120);if(!ok(x,z,14))continue;
-     dd.position.set(x,terrain(x,z)+.55,z);dd.rotation.set(0,0,0);dd.scale.set(1,1,1);dd.updateMatrix();dr.setMatrixAt(nd,dd.matrix);dr.setColorAt(nd,dc.setHex(DC[nd%4]));nd++}
-   dr.count=nd;dr.castShadow=true;scene.add(dr);
+     dd.position.set(x,terrain(x,z)+.55,z);dd.rotation.set(0,0,0);dd.scale.set(1,1,1);dd.updateMatrix();dr.setMatrixAt(nd,dd.matrix);dr.setColorAt(nd,dc.setHex(DC[nd%4]));W.drumPoses.push({x,z});nd++}
+   dr.count=nd;dr.castShadow=true;W.instDrums=dr;scene.add(dr);
    for(let t=0;t<1500&&nw<22;t++){const z=rnd(-2150,60),x=roadX(z)+(Math.random()<.5?-1:1)*rnd(24,130);if(!ok(x,z,20))continue;nw++;
      const y=terrain(x,z),rot=rnd(0,6.283),g=new THREE.Group();
-     g.position.set(x,y-.05,z);g.rotation.set(0,rot,0);scene.add(g);
+     g.position.set(x,y-.05,z);g.rotation.set(0,rot,0);scene.add(g);W.wreckPoses.push({x,z,rot});W.procWrecks.push(g);
      box(2.1,.9,4.2,mat(bodyC[nw%3],{roughness:.7,metalness:.2}),0,1.05,0,g);box(1.9,.75,2.2,glass,0,1.85,-.2,g);
      for(const[sx,sz]of[[-1.1,-1.4],[1.1,-1.4],[-1.1,1.4],[1.1,1.4]])cyl(.45,.35,wh,sx,.45,sz,g,12).rotation.z=Math.PI/2;
      world.createCollider(RAPIER.ColliderDesc.cuboid(1.1,.9,2.3).setTranslation(x,y+1,z).setRotation({x:0,y:Math.sin(rot/2),z:0,w:Math.cos(rot/2)}).setFriction(.5));
@@ -155,12 +155,12 @@ export function buildWorld(ctx){
    W.tick=dt=>{for(const t of TW){t.x+=wx*t.sp*dt;t.z+=wz*t.sp*dt;if(t.x>560||t.z>60){t.x=rnd(-560,-300);t.z=rnd(-2150,-900)}
      t.m.position.set(t.x,terrain(t.x,t.z)+1.2*t.s,t.z);t.m.rotateOnWorldAxis(ax,t.sp*dt/(1.2*t.s))}}}
   W.cull=[];W.buildCull=root=>{W.cull.length=0;root.updateMatrixWorld(true);
-root.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh)||o.userData.dzNoCull)return;const g=o.geometry;if(!g)return;
+root.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh)||o.userData.dzNoCull||o.visible===false)return;const g=o.geometry;if(!g)return;
 if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return;
 const c=g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld),sc=new THREE.Vector3().setFromMatrixScale(o.matrixWorld),r=g.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z);
 const d=r<2.5?220:r<8?420:r<25?1000:r<90?2200:1e9;W.cull.push({o,c,d2:d*d})})};
 W.cullTick=p=>{const L=W.cull;for(let i=0;i<L.length;i++){const e=L[i];e.o.visible=p.distanceToSquared(e.c)<e.d2}};
-W.B=B;W.F=F;
+W.ok=ok;W.B=B;W.F=F;
   W.fireSites=[[-62,F+30],[0,F-12],[-62,F-46],[62,F-40],[50,F+32],[-84,F+84],[84,F-84]];
   W.makePlane=(x,y,z)=>{const g=new THREE.Group(),m=0x707a85,d=0x474d55,sk=mat(0x7d8792,{metalness:.35,roughness:.5});g.name="C-17 plane";g.userData.editorExclude=true;
     box(11,.6,56,d,0,-.3,0,g);box(.6,9,56,m,-5.2,4.2,0,g);box(.6,9,56,m,5.2,4.2,0,g);box(11,.6,56,m,0,8.7,0,g);box(11,9,.6,m,0,4.2,-28,g);

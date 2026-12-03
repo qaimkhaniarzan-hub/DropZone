@@ -432,6 +432,7 @@ $("go").disabled=false;$("go").textContent="▶ START";
 $("pResume").onclick=togglePause;$("pRestart").onclick=()=>{togglePause();if(S.cp&&S.mode==="easy"&&playing())respawn();else newGame()};$("pMute").onclick=()=>A.mute();$("pQuit").onclick=()=>location.reload();
 placeInBay();
 if(r&&r.root)r.root.traverse(o=>{o.userData.dzNoCull=true});[PA,PB].forEach(g=>g.traverse(o=>{o.userData.dzNoCull=true}));
+try{status("Dressing the desert…");await (await import("./props.js")).decorate({THREE,scene,W,status})}catch(e){console.warn("props:",e)}
 try{W.buildCull(scene)}catch(e){console.warn("cull:",e)}
 HUD.init();globalThis.__g={S,sim,body,En,W,PA,PB,FB,PL,p,v,world,newGame,respawn,terrain,Z,keys,A,FX,cam,inp,T,H,roadX};
 const editor=createEditor(THREE,{scene,cam,renderer,world,getPhase:()=>S.phase,getPaused:()=>S.paused,setPaused:on=>{if(S.paused!==on)togglePause()}});globalThis.__dzEditor=editor;
