@@ -8,7 +8,7 @@ const TQ=[[0,.0],[1000,.55],[2000,.75],[3000,.9],[4200,1],[5200,.97],[6200,.88],
 const torque=r=>{for(let i=1;i<TQ.length;i++)if(r<=TQ[i][0]){const a=TQ[i-1],b=TQ[i];return a[1]+(b[1]-a[1])*(r-a[0])/(b[0]-a[0])}return 0};
 export const DEFAULTS={mass:1100,half:{x:1,y:.4,z:2.1},colY:0,pos:{x:0,y:2,z:0},yaw:0,
   wheels:[{x:-1.1,y:-.4,z:-1.4,front:true},{x:1.1,y:-.4,z:-1.4,front:true},{x:-1.1,y:-.4,z:1.4,front:false},{x:1.1,y:-.4,z:1.4,front:false}],
-  R:.45,Iw:1.8,rest:.5,travel:.32,stiff:38,comp:6.0,relax:7.0,arbF:6500,arbR:4000,
+  R:.45,Iw:1.8,rest:.62,travel:.42,stiff:30,comp:6.5,relax:8.5,arbF:5600,arbR:3600,
   Tpeak:260,gears:[3.3,2.2,1.6,1.2,.95,.78],rev:3.1,final:4.1,eta:.9,idle:1000,redline:6800,driveF:.4,
   brakeT:2200,bias:.6,cdA:1.3,clA:.5,mu:.85,crr:.05,pB:6.5,pC:1.75,pE:.5,steerMax:.5,steerV:14,steerRate:1.5,abs:true,
   assist:0,tc:0,rearGrip:1,antiFlip:0,
@@ -40,8 +40,10 @@ export class VehicleSim{
       return Math.sign(dl)*(((dl>0&&x<0)||(dl<0&&x>0))?inner:outer)};
     this.steerAng=d.wheels.map((wh,i)=>wh.front?ack(wh.x):0);
     for(let i=0;i<n;i++){vc.setWheelSteering(i,this.steerAng[i]);vc.setWheelEngineForce(i,0);vc.setWheelBrake(i,0)}
-    vc.updateVehicle(dt);
+    // Clear last step's forces before the controller adds spring forces for this step.
+    // Resetting after updateVehicle silently cancels the wheel suspension.
     b.resetForces(true);b.resetTorques(true);
+    vc.updateVehicle(dt);
     const kd=.5*1.2*d.cdA;b.addForce({x:-kd*this.speed*v.x,y:-kd*this.speed*v.y,z:-kd*this.speed*v.z},true);
     b.addForce({x:0,y:-.5*1.2*d.clA*this.speed*this.speed,z:0},true);
     let g=0;const surf=d.surface?d.surface(com.x,com.z):null;this.surfMu=surf?surf.mu*d.mu/.85:d.mu;const crr=surf?surf.crr:d.crr;

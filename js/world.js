@@ -1,6 +1,7 @@
 import {Z,PADH,terrain,roadX,trackX,clamp,lerp,rnd,sm} from './core.js';
 export function buildWorld(ctx){
   const {THREE,RAPIER,world,scene}=ctx,W={obs:[],lamps:[],spin:[],blink:[],fires:[],towers:[],turretSpots:[],doors:{}};
+  W.PLANE_SCALE=1.3;W.PLANE_DOOR_LOCAL_Z=7.9986290932*W.PLANE_SCALE;W.PLANE_RAMP_HINGE_Z=28;W.PLANE_ROOT_Y=8.0767326355*W.PLANE_SCALE;W.PLANE_ROOT_Z=W.PLANE_RAMP_HINGE_Z-W.PLANE_DOOR_LOCAL_Z;
   const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:.05},o));
   const box=(w,h,d,c,x=0,y=0,z=0,par=scene,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==="object"?c:mat(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m};
   const cyl=(r,h,c,x,y,z,par=scene,seg=16,o)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),typeof c==="object"?c:mat(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m};
@@ -155,7 +156,7 @@ export function buildWorld(ctx){
      t.m.position.set(t.x,terrain(t.x,t.z)+1.2*t.s,t.z);t.m.rotateOnWorldAxis(ax,t.sp*dt/(1.2*t.s))}}}
   W.B=B;W.F=F;
   W.fireSites=[[-62,F+30],[0,F-12],[-62,F-46],[62,F-40],[50,F+32],[-84,F+84],[84,F-84]];
-  W.makePlane=(x,y,z)=>{const g=new THREE.Group(),m=0x707a85,d=0x474d55,sk=mat(0x7d8792,{metalness:.35,roughness:.5});
+  W.makePlane=(x,y,z)=>{const g=new THREE.Group(),m=0x707a85,d=0x474d55,sk=mat(0x7d8792,{metalness:.35,roughness:.5});g.name="C-17 plane";g.userData.editorExclude=true;
     box(11,.6,56,d,0,-.3,0,g);box(.6,9,56,m,-5.2,4.2,0,g);box(.6,9,56,m,5.2,4.2,0,g);box(11,.6,56,m,0,8.7,0,g);box(11,9,.6,m,0,4.2,-28,g);
     const shell=new THREE.Mesh(new THREE.CylinderGeometry(7.3,7.3,56,28,1,true),new THREE.MeshStandardMaterial({color:0x7d8792,metalness:.35,roughness:.5,side:THREE.DoubleSide}));shell.rotation.x=Math.PI/2;shell.position.set(0,4.2,0);shell.castShadow=true;g.add(shell);
     const nose=new THREE.Mesh(new THREE.ConeGeometry(7.3,16,28),sk);nose.rotation.x=-Math.PI/2;nose.position.set(0,4.2,-36);nose.castShadow=true;g.add(nose);
@@ -163,7 +164,7 @@ export function buildWorld(ctx){
     for(const ex of[-14,-27,14,27]){const e=cyl(1.6,6.5,0x2f343a,ex,7.8,-5,g,16);e.rotation.x=Math.PI/2;const f=new THREE.Mesh(new THREE.CircleGeometry(1.35,16),emis(0xffa24a,1.2));f.position.set(ex,7.8,-8.3);f.rotation.y=Math.PI;g.add(f)}
     for(const sx of[-1,1]){const n=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),emis(sx<0?0xff2020:0x20ff40,3));n.position.set(sx*42,9.8,-4);g.add(n);W.blink.push(n)}
     const hazT=W.hazTex||(W.hazTex=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");x.fillStyle="#e2a52a";x.fillRect(0,0,64,64);x.fillStyle="#1c1c1e";for(const o of[-64,0,64]){x.beginPath();x.moveTo(o,64);x.lineTo(o+32,64);x.lineTo(o+96,0);x.lineTo(o+64,0);x.closePath();x.fill()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,4);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t})());
-    const hinge=new THREE.Group();hinge.position.set(0,0,28);box(10,.4,9,new THREE.MeshStandardMaterial({map:hazT,roughness:.6,metalness:.2}),0,-.2,4.5,hinge);g.add(hinge);g.ramp=hinge;hinge.rotation.x=-1.5;
+    const hinge=new THREE.Group();hinge.position.set(0,0,W.PLANE_RAMP_HINGE_Z);box(10,.4,9,new THREE.MeshStandardMaterial({map:hazT,roughness:.6,metalness:.2}),0,-.2,4.5,hinge);g.add(hinge);g.ramp=hinge;hinge.rotation.x=-1.5;
     const L=new THREE.PointLight(0xffa860,55,34);L.position.set(0,7,0);g.add(L);g.bayLight=L;
     const beacon=new THREE.PointLight(0xff2200,0,16);beacon.position.set(0,7.5,-20);g.add(beacon);g.beacon=beacon;
     for(let i=0;i<3;i++)box(2,1.6,2,0x7a6a3a,i%2?-3.4:3.4,.8,-18+i*5,g);
@@ -173,7 +174,16 @@ export function buildWorld(ctx){
     for(const sx of[-1,1])box(.25,.25,48,emis(0xffe9b8,1.6),sx*3.2,8.2,0,g);
     for(const ex of[-14,-27,14,27]){const r=new THREE.Mesh(new THREE.TorusGeometry(1.62,.16,8,20),mat(0x3a3f46,{metalness:.6}));r.position.set(ex,7.8,-8.3);g.add(r);const x=new THREE.Mesh(new THREE.CircleGeometry(1.2,16),emis(0xff8a3a,2.4));x.position.set(ex,7.8,-1.6);g.add(x)}
     g.rotation.order="YXZ";g.position.set(x,y,z);scene.add(g);
-    g.pb=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z));g.rb=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z+28));
+    g.pb=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z));g.rb=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z+W.PLANE_RAMP_HINGE_Z));
     const col=(hx,hy,hz,cx,cy,cz,b)=>world.createCollider(RAPIER.ColliderDesc.cuboid(hx,hy,hz).setTranslation(cx,cy,cz).setFriction(1.2),b);
-    col(5.5,.3,28,0,-.3,0,g.pb);col(.3,4.5,28,-5.2,4.2,0,g.pb);col(.3,4.5,28,5.2,4.2,0,g.pb);col(5.5,.3,28,0,8.7,0,g.pb);col(5.5,4.5,.3,0,4.2,-28,g.pb);col(5,.2,4.5,0,-.2,4.5,g.rb);return g};
+    // Hitbox fitted to the Cube from hitboxplane.blend, transformed with the displayed GLB scale and door-hinge origin.
+    const hit={x:4.425/2*W.PLANE_SCALE,y:3.982/2*W.PLANE_SCALE,z:39.744/2*W.PLANE_SCALE,
+      cy:W.PLANE_ROOT_Y-5.4318795*W.PLANE_SCALE,cz:W.PLANE_ROOT_Z-4.892839*W.PLANE_SCALE},floor=hit.cy-hit.y,roof=hit.cy+hit.y,front=hit.cz-hit.z,
+      bayDepth=W.PLANE_RAMP_HINGE_Z-front,bayCenter=(W.PLANE_RAMP_HINGE_Z+front)/2;
+    W.PLANE_FLOOR_Y=floor;
+    col(hit.x,.08,bayDepth/2,0,floor+.08,bayCenter,g.pb);
+    col(.08,hit.y,bayDepth/2,-hit.x+.08,hit.cy,bayCenter,g.pb);col(.08,hit.y,bayDepth/2,hit.x-.08,hit.cy,bayCenter,g.pb);
+    col(hit.x,.08,bayDepth/2,0,roof-.08,bayCenter,g.pb);col(hit.x,hit.y,.08,0,hit.cy,front+.08,g.pb);
+    // Thin ramp slab starts at the GLB Door hinge and extends aft, rather than colliding at the placeholder's old offset.
+    col(3.5,.14,5.96,0,.12,5.96,g.rb);return g};
   return W}

@@ -50,6 +50,9 @@ export function createTrain(ctx,W){
       box(3.3,1.4,UL-1.2,0x8a3a2a,0,2.4,0,g);
       box(3.4,1.2,UL-1.5,0xa04030,0,3.7,0,g);
       T.crate=box(3.6,2.8,3.8,emis(0x66f4ff,2),0,5.7,0,g);
+for(const sx of[-1.85,1.85])for(const z of[-1.35,-.45,.45,1.35])box(.12,2.9,.14,0x2a2f36,sx,5.7,z,g);
+for(const sx of[-1.9,1.9])box(.14,.34,3.7,0xd88a1a,sx,4.55,0,g);
+box(3.7,.22,.3,0x2a2f36,0,7.05,-1.5,g);box(3.7,.22,.3,0x2a2f36,0,7.05,1.5,g);
       const core=new THREE.Mesh(new THREE.TorusGeometry(.5,.06,8,20),emis(0x88f8ff,2.5));core.rotation.x=Math.PI/2;core.position.y=5.5;g.add(core);T.crateCore=core;
       box(4,.2,4,0xe6b400,0,3,0,g);
       box(2.4,.08,4.2,emis(0xff5a1a,1.6),0,3.12,0,g)}

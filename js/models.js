@@ -14,7 +14,7 @@ export function rigVehicle(THREE,model,opt={}){
   const boxOf=a=>{const b=new THREE.Box3();for(const n of a)b.expandByObject(n);return b};
   const findAll=re=>{const r=[];model.traverse(o=>{if(o!==model&&o.name&&re.test(o.name))r.push(o)});return r};
   const fit=()=>{
-    const size=new THREE.Box3().setFromObject(model).getSize(new V3()),L=Math.max(size.x,size.z);
+    const size=new THREE.Box3().setFromObject(model).getSize(new V3()),L=Math.max(size.x,size.z,size.y);
     const s=opt.targetLen?opt.targetLen/L:(L<3||L>7?4.4/L:1);
     if(Math.abs(s-1)>.001){model.scale.multiplyScalar(s);model.updateMatrixWorld(true)}};
   const cand=findAll(/wheel|tire|tyre/i).filter(o=>!/arch|well|fender|guard|cover|mount|brake/i.test(o.name));
