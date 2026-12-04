@@ -1,0 +1,218 @@
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {terrain} from "./core.js";
+
+// Dress the Meridian compound with the high-detail facility pack.
+// Models are merged per material so the whole set costs a few dozen draw calls.
+const DIR = "assets/models/props/";
+
+function prepMaterial(mat){
+  if(!mat) return mat;
+  // Transmission forces an extra full-scene render pass; fake the glass instead.
+  if(mat.transmission > 0){
+    mat.transmission = 0;
+    mat.transparent = true;
+    mat.opacity = .4;
+    mat.depthWrite = false;
+    mat.roughness = Math.min(mat.roughness === undefined ? .4 : mat.roughness, .22);
+    mat.metalness = Math.max(mat.metalness || 0, .35);
+    mat.needsUpdate = true;
+  }
+  return mat;
+}
+
+function mergeModel(root){
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const buckets = new Map(), loose = [];
+  root.traverse(o => {
+    if(!o.isMesh || !o.geometry) return;
+    const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    const mat = prepMaterial(Array.isArray(o.material) ? o.material[0] : o.material);
+    if(!mat) return;
+    if(Array.isArray(o.material)){
+      const mesh = new THREE.Mesh(o.geometry.clone().applyMatrix4(m), o.material);
+      loose.push(mesh); return;
+    }
+    const g = o.geometry.clone();
+    for(const k of Object.keys(g.attributes)) if(k !== "position" && k !== "normal" && k !== "uv") g.deleteAttribute(k);
+    if(!g.attributes.normal) g.computeVertexNormals();
+    if(!g.attributes.uv){
+      const n = g.attributes.position.count;
+      g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+    }
+    if(!g.index){
+      const n = g.attributes.position.count;
+      const idx = n > 65535 ? new Uint32Array(n) : new Uint16Array(n);
+      for(let i = 0; i < n; i++) idx[i] = i;
+      g.setIndex(new THREE.BufferAttribute(idx, 1));
+    }
+    g.applyMatrix4(m);
+    g.clearGroups();
+    let list = buckets.get(mat);
+    if(!list){ list = []; buckets.set(mat, list); }
+    list.push(g);
+  });
+  const out = new THREE.Group();
+  for(const [mat, geos] of buckets){
+    const merged = mergeGeometries(geos, false);
+    if(merged){
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.castShadow = !mat.transparent;
+      mesh.receiveShadow = true;
+      out.add(mesh);
+    } else {
+      for(const g of geos){
+        const mesh = new THREE.Mesh(g, mat);
+        mesh.castShadow = !mat.transparent;
+        mesh.receiveShadow = true;
+        out.add(mesh);
+      }
+    }
+  }
+  for(const mesh of loose){ mesh.castShadow = true; mesh.receiveShadow = true; out.add(mesh); }
+  out.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(out);
+  out.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+  return out;
+}
+
+export async function dressFacility(ctx, W){
+  if(ctx.headless) return;
+  const {scene, world, RAPIER} = ctx;
+  const F = W.F, B = W.B;
+  const loader = new GLTFLoader();
+  const padMat = new THREE.MeshStandardMaterial({color: 0x94908a, roughness: .95, metalness: .05});
+  const ground = (x, z) => Math.max(Math.abs(x), Math.abs(z - F)) < 109 ? B + .06 : terrain(x, z) + .03;
+  const pad = (x, z, w, d, y) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, .5, d), padMat);
+    m.position.set(x, y - .25, z); m.receiveShadow = true; scene.add(m);
+  };
+  const put = (model, x, z, ry = 0, scale = 1, y) => {
+    const g = new THREE.Group();
+    g.position.set(x, y === undefined ? ground(x, z) : y, z);
+    g.rotation.y = ry; g.scale.setScalar(scale);
+    g.add(model.clone(true)); scene.add(g);
+    return g;
+  };
+  const solid = (hx, hy, hz, x, y, z, ry = 0) => world.createCollider(
+    RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z)
+      .setRotation({x: 0, y: Math.sin(ry / 2), z: 0, w: Math.cos(ry / 2)})
+      .setFriction(.6));
+  const obs = (x, z, hx, hz) => W.obs.push({x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz});
+
+  const names = ["gate_arch","guard_booth","control_tower","radar_dish","silo_cluster","water_tower",
+    "hangar","warehouse","container_rust","fence_10m","floodlight_mast","jersey_barrier",
+    "boom_barrier","windsock","crate","pallet","oil_drum","tyre_stack","traffic_cone"];
+  const M = {};
+  for(const name of names){
+    try{
+      const root = await new Promise((res, rej) => {
+        const t = setTimeout(() => rej(new Error("timeout")), 15000);
+        loader.load(DIR + name + ".glb",
+          g => { clearTimeout(t); res(g.scene); },
+          undefined,
+          e => { clearTimeout(t); rej(e); });
+      });
+      M[name] = mergeModel(root);
+      await new Promise(r => setTimeout(r, 24));
+    }catch(e){
+      console.warn("[facility] could not load " + name, e);
+    }
+  }
+
+  // Gate arches on both checkpoints.
+  if(M.gate_arch){
+    put(M.gate_arch, 0, F + 93);
+    put(M.gate_arch, 0, F - 93, Math.PI);
+  }
+
+  // Guard booth at the south gate (replaces the placeholder box).
+  if(M.guard_booth){
+    put(M.guard_booth, 22, F + 84, Math.PI / 2);
+    solid(2.95, 2.65, 1.95, 22, B + 2.65, F + 84);
+    obs(22, F + 84, 2.95, 1.95);
+  }
+
+  // Landmarks outside the wall.
+  if(M.control_tower){
+    put(M.control_tower, -112, F + 40, .35, 1, 8);
+    solid(3.6, 8.7, 3.6, -112, 16.7, F + 40); obs(-112, F + 40, 3.6, 3.6);
+  }
+  if(M.radar_dish){
+    put(M.radar_dish, -124, F + 58, -.55, 1, 8);
+    solid(2.8, 3.6, 2.6, -124, 11.6, F + 58); obs(-124, F + 58, 2.8, 2.6);
+  }
+  if(M.silo_cluster){
+    put(M.silo_cluster, 112, F - 42, .22, 1, 8);
+    solid(9.2, 6.5, 7.6, 112, 14.5, F - 42); obs(112, F - 42, 9.2, 7.6);
+  }
+  if(M.water_tower){
+    put(M.water_tower, -118, F - 40, 0, 1, 8);
+    solid(4.6, 8.6, 4.6, -118, 16.6, F - 40); obs(-118, F - 40, 4.6, 4.6);
+  }
+  if(M.hangar){
+    pad(142, F + 12, 30, 48, 8.05);
+    put(M.hangar, 142, F + 12, Math.PI / 2, 1, 8.05);
+    solid(13.3, 8.05, 22.75, 142, 16.1, F + 12); obs(142, F + 12, 13.3, 22.75);
+  }
+
+  // The old west storehouse becomes the detailed warehouse.
+  if(M.warehouse){
+    pad(-62, F + 30, 24, 18, 8.04);
+    put(M.warehouse, -62, F + 30, Math.PI, 1, 8.04);
+    solid(10.15, 4, 7.3, -62, 12.04, F + 30); obs(-62, F + 30, 10.15, 7.3);
+  }
+
+  // Yard details inside the compound.
+  if(M.container_rust){
+    put(M.container_rust, 78, F + 50, 0);
+    solid(1.27, 1.3, 3.16, 78, B + 1.3, F + 50); obs(78, F + 50, 1.27, 3.16);
+  }
+  for(const sx of [-1, 1]) for(let i = 0; i < 5; i++){
+    if(!M.fence_10m) continue;
+    const x = sx * 21, z = F + 104 + i * 10;
+    put(M.fence_10m, x, z, Math.PI / 2);
+    solid(.18, 1.65, 5, x, ground(x, z) + 1.65, z);
+  }
+  if(M.floodlight_mast){
+    for(const [x, z] of [[-28, F + 70], [28, F + 70], [-28, F - 70], [28, F - 70]]){
+      put(M.floodlight_mast, x, z, x < 0 ? .25 : -.25);
+      solid(.32, 6, .32, x, B + 6, z);
+    }
+  }
+  if(M.jersey_barrier){
+    for(const [x, z] of [[25, F + 80], [25, F + 74], [-25, F + 80], [-25, F + 74]]){
+      put(M.jersey_barrier, x, z, Math.PI / 2);
+      solid(.75, .45, 1.5, x, B + .45, z);
+    }
+  }
+  if(M.boom_barrier){
+    put(M.boom_barrier, -12, F + 97, Math.PI);
+    solid(.4, 2.6, .4, -12, B + 2.6, F + 97);
+  }
+  if(M.windsock){
+    put(M.windsock, 26, F + 112, .4);
+    solid(.14, 3, .14, 26, ground(26, F + 112) + 3, F + 112);
+  }
+
+  // Small yard clutter (no colliders: it is meant to be driven over).
+  if(M.crate){
+    put(M.crate, 31, F + 81, .4); put(M.crate, 75.5, F + 52, -.3); put(M.crate, -70, F + 62, .8);
+  }
+  if(M.pallet){
+    put(M.pallet, 32.4, F + 80.3, .2); put(M.pallet, 74, F + 50, -.15); put(M.pallet, -72.5, F + 59.5, 1.1);
+  }
+  if(M.oil_drum){
+    put(M.oil_drum, 33.3, F + 82.2); put(M.oil_drum, 72.5, F + 48.5); put(M.oil_drum, -71, F + 57);
+  }
+  if(M.tyre_stack){
+    put(M.tyre_stack, 29, F + 78.5); put(M.tyre_stack, 76.5, F + 55);
+  }
+  if(M.traffic_cone){
+    for(const [x, z] of [[13, F + 96], [17, F + 99], [-17, F + 99], [-13, F + 96]]){
+      put(M.traffic_cone, x, z);
+    }
+  }
+}

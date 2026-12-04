@@ -1,4 +1,5 @@
 import {Z,PADH,terrain,roadX,trackX,clamp,lerp,rnd,sm} from './core.js';
+import {dressFacility} from './facility.js';
 export function buildWorld(ctx){
   const {THREE,RAPIER,world,scene}=ctx,W={obs:[],lamps:[],spin:[],blink:[],fires:[],towers:[],turretSpots:[],doors:{},plantPoses:[],drumPoses:[],wreckPoses:[],procWrecks:[]};
   W.PLANE_SCALE=1.3;W.PLANE_DOOR_LOCAL_Z=7.9986290932*W.PLANE_SCALE;W.PLANE_RAMP_HINGE_Z=28;W.PLANE_ROOT_Y=8.0767326355*W.PLANE_SCALE;W.PLANE_ROOT_Z=W.PLANE_RAMP_HINGE_Z-W.PLANE_DOOR_LOCAL_Z;
@@ -98,7 +99,7 @@ export function buildWorld(ctx){
   for(const sx of[-90,90])box(.35,.35,180,0x222,sx,B+WH+.9,F);
   for(const sz of[-90,90])for(const gx of[-16,16]){box(3,WH+3,3,hazard,gx,B+(WH+3)/2,F+sz);box(3.2,.8,3.2,dark,gx,B+WH+3.4,F+sz)}
   const arm=box(14,.4,.5,hazard,-8,B+1.4,F+90);arm.userData.hinge=true;W.doors.barrier=arm;
-  box(5,3.2,4,0x6c7178,22,B+1.6,F+84);box(3.5,1.2,.2,0x1c2a30,22,B+2.2,F+81.9);
+  // Guard booth is the detailed GLB installed by facility.js
   for(const[tx,tz]of[[-84,F+84],[84,F+84],[-84,F-84],[84,F-84]]){const g=new THREE.Group();g.position.set(tx,B,tz);scene.add(g);
     for(const[a,b]of[[-2,-2],[2,-2],[-2,2],[2,2]])box(.5,11,.5,dark,a,5.5,b,g);box(6.5,3,6.5,0x6c7178,0,12.5,0,g);box(6.6,1,6.6,0x3a3e44,0,14.5,0,g);box(5,1.1,.2,winMat,0,12.8,3.3,g);
     const bc=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),redGlow.clone());bc.position.y=15.4;g.add(bc);W.blink.push(bc);
@@ -121,7 +122,8 @@ export function buildWorld(ctx){
    for(let i=0;i<7;i++){const x=(i%2?-1:1)*rnd(15,22);let z=hc+rnd(-24,24);if(x>0&&Math.abs(z-(F-30))<12)z=F+rnd(2,12);wall(rnd(3,5),rnd(2,3.4),rnd(3,5),[0x7a6a3a,0x4a5a3a,0x3d4f63][i%3],x,B+1.5,z)}
    for(const x of[-24,24])cyl(.35,hz*2,0x7a7f84,x,B+10,hc,scene).rotation.x=Math.PI/2;
    box(8,4,6,0x4a5258,-hx+6,B+2,hc+hz-8);box(7,1.4,.2,glow,-hx+6,B+3,hc+hz-4.9);W.obs.push({x0:-hx+2,x1:-hx+10,z0:hc+hz-11,z1:hc+hz-5})}
-  building(-62,F+30,26,14,10,0x9a9fa5);building(62,F-40,12,48,6,0x7b7062);
+  // West storehouse is replaced by the detailed warehouse GLB in facility.js
+  building(62,F-40,12,48,6,0x7b7062);
   function building(x,z,w,d,h,c){box(w,h,d,c,x,B+h/2,z);box(w+1,.5,d+1,0x55595e,x,B+h+.25,z);for(let i=-w/2+3;i<w/2-1;i+=5)box(2.2,1.3,.15,winMat,x+i,B+h*.62,z+d/2+.05);W.obs.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});solid(w/2,h/2,d/2,x,B+h/2,z)}
   for(let i=0;i<3;i++){const x=-62,z=F-30-i*16;cyl(6,10,0xb9bcc0,x,B+5,z,scene,28,{metalness:.3});cyl(6.2,.5,0x888,x,B+10,z,scene,28);world.createCollider(RAPIER.ColliderDesc.cylinder(5,6).setTranslation(x,B+5,z));W.obs.push({x0:x-6,x1:x+6,z0:z-6,z1:z+6})}
   cyl(.5,50,0x777,-55,B+6,F-46,scene).rotation.x=Math.PI/2;
@@ -192,4 +194,5 @@ W.ok=ok;W.B=B;W.F=F;
     col(hit.x,.08,bayDepth/2,0,roof-.08,bayCenter,g.pb);col(hit.x,hit.y,.08,0,hit.cy,front+.08,g.pb);
     // Thin ramp slab starts at the GLB Door hinge and extends aft, rather than colliding at the placeholder's old offset.
     col(3.5,.14,5.96,0,.12,5.96,g.rb);return g};
+  dressFacility(ctx,W).catch(e=>console.warn('facility',e));
   return W}
