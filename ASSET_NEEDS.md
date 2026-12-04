@@ -6,6 +6,15 @@ collision/gameplay risk. Existing assets are listed separately so they are not c
 
 ## Already wired in this pass
 
+- Ravine: `assets/models/world/ravine_canyon.glb` (Blender-authored slot canyon, 68,220 verts,
+  hoodoos, boulders, abyss plane) now skins the `z < Z.cliff` cut. The Rapier heightfield still
+  comes from `terrain()`; see `docs/BLENDER_ASSETS.md` for the source and rebuild command.
+- Flow: intro.mp4 -> title -> controls -> six-line briefing -> game. Handler files are
+  `assets/audio/handler/brief_01.mp3` ... `brief_06.mp3`; see `docs/HANDLER_SCRIPT.md`.
+- Engine: `assets/audio/engine_motorcycle_loop.mp3` (0:10-0:20 segment, 10 s loop) is the
+  preferred engine bed and pitches with RPM/throttle.
+- Extraction: the C-17 holds a fixed line at 32 m/s, never parks or slides to the player; the
+  catch is gated at 36 m/s. The random side camera is removed.
 - Ground: `assets/textures/terrain/sand_albedo/normal/orm.jpg` at a 4 m repeat, normal + ORM,
   sun/environment response, 2K runtime cap for VRAM. This replaces the old 512 px canvas sand.
 - Road: `assets/textures/terrain/asphalt_road_*` at an 8 m repeat, including painted centre/edge

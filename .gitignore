@@ -10,9 +10,13 @@ __pycache__/
 NUL
 .ptc_tmp/
 
-# --- authoring tools + build notes ---
-tools/
-docs/
+# --- authoring tools + build notes (the generator and player docs are tracked) ---
+tools/*
+!tools/build_canyon.py
+docs/*
+!docs/AUDIO_NEEDED.md
+!docs/HANDLER_SCRIPT.md
+!docs/BLENDER_ASSETS.md
 sheet.html
 ASSET_MANIFEST.md
 asset_manifest.json
