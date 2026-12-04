@@ -249,8 +249,9 @@ function stepPhysics(dt){acc+=dt;let n=0;while(acc>=FIX&&n<16){acc-=FIX;n++;tick
   const t=body.translation(),l=body.linvel(),q=body.rotation(),F2=sim.frame();
   p.set(t.x,t.y,t.z);v.set(l.x,l.y,l.z);PL.yaw=Math.atan2(-F2.f.x,-F2.f.z);PL.x=t.x;PL.y=t.y;PL.z=t.z;PL.vx=l.x;PL.vz=l.z;PL.speed=Math.hypot(l.x,l.z);PL.alive=playing()&&!S.glued;
 if(T.crate&&T.crate.parent)T.crate.material.emissiveIntensity=1.6+.6*Math.sin(S.t*3.2);
-if(globalThis.PLANE&&PA&&!W.planeSeated){W.planeSeated=1;const m=PLANE.clone(true);m.name="C-17 detailed model";m.rotation.y=0;m.scale.setScalar(W.PLANE_SCALE);W.planeDoor=m.getObjectByName("ramp");m.position.set(0,W.PLANE_ROOT_Y,W.PLANE_ROOT_Z);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});PA.traverse(o=>{if(o.isMesh)o.visible=false});PA.add(m)}
+if(globalThis.PLANE&&PA&&!W.planeSeated){W.planeSeated=1;const fit=P=>{const m=PLANE.clone(true);m.name="C-17 detailed model";m.rotation.y=0;m.scale.setScalar(W.PLANE_SCALE);m.position.set(0,W.PLANE_ROOT_Y,W.PLANE_ROOT_Z);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});P.traverse(o=>{if(o.isMesh)o.visible=false});P.add(m);return m.getObjectByName("ramp")};W.planeDoor=fit(PA);if(PB)W.pbDoor=fit(PB)}
 if(W.planeDoor&&PA.ramp)W.planeDoor.rotation.x=PA.ramp.rotation.x+1.5;
+if(W.pbDoor&&PB&&PB.ramp)W.pbDoor.rotation.x=PB.ramp.rotation.x+1.5;
 if(playing()&&PL.speed>11&&sim.gnd>0&&Math.random()<dt*26)FX.dust.emit(p.x+Math.sin(PL.yaw)*2.2+rnd(-1.3,1.3),p.y-.25,p.z+Math.cos(PL.yaw)*2.2+rnd(-1.3,1.3),rnd(-1,1),rnd(.2,1.4),rnd(-1,1),.6,1.1,{r:.8,g:.7,b:.52,grow:2.2,alpha:.13});
   car.position.copy(p);car.quaternion.set(q.x,q.y,q.z,q.w);
   for(let i=0;i<CW.length;i++){const w=CW[i];_gq.setFromAxisAngle(w.up,sim.steerAng[i]||0);_cq.setFromAxisAngle(w.axle,-sim.spinAngle[i]);w.pv.quaternion.copy(_gq).multiply(_cq);w.pv.position.y=w.y0+(sim.L0-sim.len[i])/CSC}}
@@ -328,7 +329,7 @@ function update(dt,rdt){
       if(S.timerOn){S.timer-=dt;if(Math.floor(S.timer)!==Math.floor(S.timer+dt)&&S.timer<20)A.beep(880);
         if(S.timer<=0){S.timerOn=false;if(Math.hypot(p.x,p.z-F)<200)fail("Caught in the blast.");else{FX.explode(0,BH+8,F,24);A.boom(2);S.shake=1.2}}}
       collapseEvents(dt);
-      if(!PB.visible&&p.z<F-100){spawnPlane();say([["HANDLER: I've got you. Extraction's inbound – she comes over the ridge high, drops down, then paces you to the cliff.",4.4],["HANDLER: When she levels out low over the bay, hit the dune ramp and jump. Don't lift!",4]])}
+      if(!PB.visible&&p.z<F-100){spawnPlane();say([["HANDLER: That's our C-17 coming back for you. Extraction's inbound – she comes over the ridge high, drops down, then paces you to the cliff.",4.4],["HANDLER: When she levels out low over the bay, hit the dune ramp and jump. Don't lift!",4]])}
       if(PB.visible&&p.z<Z.plateau+120)En.cullBehind(p.z,60);
       if(PB.visible&&!S.glued&&!S.fin&&FB.z<PZT-420)fail("The extraction plane left without you.");
       if(S.cp&&S.cp.label!=="Extraction approach"&&p.z<Z.plateau+300){const t=S.timer;checkpoint("Extraction approach","ESCAPE");S.cp.timer=t}
@@ -360,16 +361,16 @@ const shot={pos:new V3(),look:new V3(),fov:50,roll:0},camPos=new V3(),camLook=ne
 const bayW=(x,y,z)=>tmp.set(P0.x+x,P0.y+y,P0.z+z).clone();
 const ease=t=>t*t*(3-2*t);
 function directorShot(){const ph=S.phase,t=S.phaseT,lt=S.lineT;
-  if(ph==="INTRO"){
-    if(t<5.5){const k=t/5.5;shot.pos.set(P0.x-26+k*6+Math.sin(t*1.3)*.12,PADH+5.2+k*.6,P0.z+64-k*7);shot.look.set(P0.x,P0.y+2.4,P0.z+18);shot.fov=lerp(50,45,k);return true}
-    const k=clamp((t-5.5)/3.5,0,1);shot.pos.copy(bayW(-2.5+k*.9,2.35+Math.sin(t*2)*.015,1.6+k*2.6));shot.look.copy(bayW(0,1.45,8.5));shot.fov=lerp(56,50,k);return true}
+  if(ph==="INTRO"){S.ctl=park;
+    if(t<5.5){const k=ease(clamp(t/5.5,0,1));shot.pos.set(p.x+lerp(-2.6,2.9,k),p.y+lerp(1.0,1.55,k),p.z+lerp(-3.6,-4.9,k));shot.look.set(p.x,p.y+.8,p.z);shot.fov=lerp(46,40,k);return true}
+    const k=ease(clamp((t-5.5)/3.5,0,1));shot.pos.set(p.x+lerp(2.9,4.05,k),p.y+lerp(1.55,1.9,k),p.z+lerp(-4.9,-2.5,k));shot.look.set(p.x,p.y+.85,p.z);shot.fov=lerp(40,37,k);return true}
   if(ph==="BRIEF"||(ph==="READY"&&S.exit<1)){
     const n=ph==="READY"?4:S.line;
-    if(n===0){const k=clamp(lt/4,0,1);shot.pos.copy(bayW(-3.9+k*.8,1.5,-2+k*1.2));shot.look.copy(bayW(0,1,8));shot.fov=34-k*3}
-    else if(n===1){shot.pos.copy(bayW(4.2,1.1,lt*2));shot.look.copy(bayW(0,.9,8));shot.fov=38}
-    else if(n===2){shot.pos.copy(bayW(3.8-lt*.1,.9,19));shot.look.copy(bayW(0,.7,9.5));shot.fov=42}
-    else if(n===3){shot.pos.copy(bayW(3.6,1.8,-3+lt*.4));shot.look.copy(bayW(0,1,8));shot.fov=32}
-    else{shot.pos.copy(bayW(1.6+Math.sin(S.t*.4)*.2,1.0,-5));shot.look.copy(bayW(0,1.7+Math.min(lt,3)*.1,15));shot.fov=lerp(30,25,clamp(lt/6,0,1))}
+    if(n===0){shot.pos.set(p.x+3.15,p.y+1.45,p.z-4.25+Math.sin(S.t*.6)*.05);shot.look.set(p.x,p.y+.72,p.z);shot.fov=40}
+    else if(n===1){shot.pos.set(p.x-3.35,p.y+1.5,p.z-3.6);shot.look.set(p.x,p.y+.75,p.z);shot.fov=40}
+    else if(n===2){shot.pos.set(p.x+1.05,p.y+.78,p.z-5.0);shot.look.set(p.x,p.y+.9,p.z);shot.fov=44}
+    else if(n===3){shot.pos.set(p.x-3.55,p.y+1.68,p.z+4.15);shot.look.set(p.x,p.y+.8,p.z);shot.fov=40}
+    else{const o=Math.sin(S.t*.42);shot.pos.set(p.x+3.9+o*.14,p.y+1.78,p.z-4.1+o*.16);shot.look.set(p.x,p.y+.8,p.z);shot.fov=41}
     return true}
   if(ph==="READY"&&S.exit===1){shot.pos.set(P0.x+8.5,PADH+.9,P0.z+39);tmp.set(0,padY-1.5,P0.z+36);shot.look.copy(tmp).lerp(p,.65);shot.fov=40;return true}
   if(ph==="ESCAPE"&&S.slow>0&&S.coll>=0&&S.coll<3){const a=1.1+S.coreT*1.1;shot.pos.set(p.x+Math.cos(a)*8.5,p.y+1.5+S.coreT*.5,p.z+Math.sin(a)*8.5);shot.look.set(p.x,p.y+1,p.z);shot.fov=36;return true}
