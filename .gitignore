@@ -1,0 +1,39 @@
+# DROP ZONE: ship the game, not the process.
+# Runtime files that ARE tracked: index.html, css/, js/, vendor/, assets/ (models, textures, hdr, audio ogg/wav/mp3/flac), PLAY.bat, serve.py, README, LICENSE.
+
+# --- scratch / probe work ---
+_probe/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+NUL
+.ptc_tmp/
+
+# --- authoring tools + build notes ---
+tools/
+docs/
+sheet.html
+ASSET_MANIFEST.md
+asset_manifest.json
+
+# --- source art / raw asset packs (runtime copies live in assets/models, assets/audio) ---
+assets/model/
+assets/audio/cc0-*/
+assets/audio/runtime/
+assets/**/*.zip
+assets/audio/README*
+
+# --- editor / OS junk ---
+*.blend1
+*.bak
+*.tmp
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# --- deps / build output (not used today) ---
+node_modules/
+dist/
