@@ -96,6 +96,38 @@ export async function dressFacility(ctx, W){
     g.add(model.clone(true)); scene.add(g);
     return g;
   };
+  // Bake several copies of one model into a single mesh per material.
+  const spread = (model, items) => {
+    const buckets = new Map();
+    for(const it of items){
+      const c = new THREE.Group();
+      c.position.set(it.x, it.y === undefined ? ground(it.x, it.z) : it.y, it.z);
+      c.rotation.y = it.ry || 0; c.scale.setScalar(it.s || 1);
+      c.add(model.clone(true));
+      c.updateMatrixWorld(true);
+      c.traverse(o => {
+        if(!o.isMesh || !o.geometry) return;
+        const g = o.geometry.clone().applyMatrix4(o.matrixWorld);
+        let list = buckets.get(o.material);
+        if(!list){ list = []; buckets.set(o.material, list); }
+        list.push(g);
+      });
+    }
+    const root = new THREE.Group();
+    for(const [mat, geos] of buckets){
+      const merged = mergeGeometries(geos, false);
+      if(merged){
+        const mesh = new THREE.Mesh(merged, mat);
+        mesh.castShadow = !mat.transparent; mesh.receiveShadow = true; root.add(mesh);
+      } else {
+        for(const g of geos){
+          const mesh = new THREE.Mesh(g, mat);
+          mesh.castShadow = !mat.transparent; mesh.receiveShadow = true; root.add(mesh);
+        }
+      }
+    }
+    scene.add(root); return root;
+  };
   const solid = (hx, hy, hz, x, y, z, ry = 0) => world.createCollider(
     RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z)
       .setRotation({x: 0, y: Math.sin(ry / 2), z: 0, w: Math.cos(ry / 2)})
@@ -123,10 +155,7 @@ export async function dressFacility(ctx, W){
   }
 
   // Gate arches on both checkpoints.
-  if(M.gate_arch){
-    put(M.gate_arch, 0, F + 93);
-    put(M.gate_arch, 0, F - 93, Math.PI);
-  }
+  if(M.gate_arch) spread(M.gate_arch, [{x: 0, z: F + 93}, {x: 0, z: F - 93, ry: Math.PI}]);
 
   // Guard booth at the south gate (replaces the placeholder box).
   if(M.guard_booth){
@@ -170,23 +199,23 @@ export async function dressFacility(ctx, W){
     put(M.container_rust, 78, F + 50, 0);
     solid(1.27, 1.3, 3.16, 78, B + 1.3, F + 50); obs(78, F + 50, 1.27, 3.16);
   }
-  for(const sx of [-1, 1]) for(let i = 0; i < 5; i++){
-    if(!M.fence_10m) continue;
-    const x = sx * 21, z = F + 104 + i * 10;
-    put(M.fence_10m, x, z, Math.PI / 2);
-    solid(.18, 1.65, 5, x, ground(x, z) + 1.65, z);
+  if(M.fence_10m){
+    const items = [];
+    for(const sx of [-1, 1]) for(let i = 0; i < 5; i++) items.push({x: sx * 21, z: F + 104 + i * 10, ry: Math.PI / 2});
+    spread(M.fence_10m, items);
+    for(const it of items) solid(.18, 1.65, 5, it.x, ground(it.x, it.z) + 1.65, it.z);
   }
   if(M.floodlight_mast){
-    for(const [x, z] of [[-28, F + 70], [28, F + 70], [-28, F - 70], [28, F - 70]]){
-      put(M.floodlight_mast, x, z, x < 0 ? .25 : -.25);
-      solid(.32, 6, .32, x, B + 6, z);
-    }
+    const items = [[-28, F + 70], [28, F + 70], [-28, F - 70], [28, F - 70]]
+      .map(([x, z]) => ({x, z, ry: x < 0 ? .25 : -.25}));
+    spread(M.floodlight_mast, items);
+    for(const it of items) solid(.32, 6, .32, it.x, B + 6, it.z);
   }
   if(M.jersey_barrier){
-    for(const [x, z] of [[25, F + 80], [25, F + 74], [-25, F + 80], [-25, F + 74]]){
-      put(M.jersey_barrier, x, z, Math.PI / 2);
-      solid(.75, .45, 1.5, x, B + .45, z);
-    }
+    const items = [[25, F + 80], [25, F + 74], [-25, F + 80], [-25, F + 74]]
+      .map(([x, z]) => ({x, z, ry: Math.PI / 2}));
+    spread(M.jersey_barrier, items);
+    for(const it of items) solid(.75, .45, 1.5, it.x, B + .45, it.z);
   }
   if(M.boom_barrier){
     put(M.boom_barrier, -12, F + 97, Math.PI);
@@ -197,22 +226,15 @@ export async function dressFacility(ctx, W){
     solid(.14, 3, .14, 26, ground(26, F + 112) + 3, F + 112);
   }
 
-  // Small yard clutter (no colliders: it is meant to be driven over).
-  if(M.crate){
-    put(M.crate, 31, F + 81, .4); put(M.crate, 75.5, F + 52, -.3); put(M.crate, -70, F + 62, .8);
-  }
-  if(M.pallet){
-    put(M.pallet, 32.4, F + 80.3, .2); put(M.pallet, 74, F + 50, -.15); put(M.pallet, -72.5, F + 59.5, 1.1);
-  }
-  if(M.oil_drum){
-    put(M.oil_drum, 33.3, F + 82.2); put(M.oil_drum, 72.5, F + 48.5); put(M.oil_drum, -71, F + 57);
-  }
-  if(M.tyre_stack){
-    put(M.tyre_stack, 29, F + 78.5); put(M.tyre_stack, 76.5, F + 55);
-  }
-  if(M.traffic_cone){
-    for(const [x, z] of [[13, F + 96], [17, F + 99], [-17, F + 99], [-13, F + 96]]){
-      put(M.traffic_cone, x, z);
-    }
-  }
+  // Small yard clutter, batched per material across every copy (no colliders: it is meant to be driven over).
+  const clutter = {
+    crate: [[31, F + 81, .4], [75.5, F + 52, -.3], [-70, F + 62, .8]],
+    pallet: [[32.4, F + 80.3, .2], [74, F + 50, -.15], [-72.5, F + 59.5, 1.1]],
+    oil_drum: [[33.3, F + 82.2, 0], [72.5, F + 48.5, 0], [-71, F + 57, 0]],
+    tyre_stack: [[29, F + 78.5, 0], [76.5, F + 55, 0]]
+  };
+  for(const name of Object.keys(clutter))
+    if(M[name]) spread(M[name], clutter[name].map(([x, z, ry]) => ({x, z, ry})));
+  if(M.traffic_cone) spread(M.traffic_cone, [[13, F + 96], [17, F + 99], [-17, F + 99], [-13, F + 96]]
+    .map(([x, z]) => ({x, z})));
 }
