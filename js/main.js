@@ -12,7 +12,7 @@ const BUILD="2026-11-28 plane-fix+scene-editor";
 function banner(t){const d=document.createElement("pre");d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99;background:#400;color:#fff;padding:12px;margin:0;white-space:pre-wrap;font:13px monospace";d.textContent=t;document.body.appendChild(d)}
 addEventListener("error",e=>banner("Script error: "+e.message+" ("+(e.filename||"").split("/").pop()+":"+e.lineno+")"));addEventListener("unhandledrejection",e=>banner("Error: "+(e.reason&&e.reason.stack||e.reason)));
 $("build").textContent="build "+BUILD;document.title="DROP ZONE – "+BUILD;
-const status=t=>{$("st").textContent+="\n"+t};
+const status=t=>{$("st").textContent+="\n"+t;window.__dzProg=Date.now()};
 let THREE,GLTFLoader,Sky,RAPIER,cloneModel;
 try{THREE=await import("three");({GLTFLoader}=await import("three/addons/loaders/GLTFLoader.js"));({Sky}=await import("three/addons/objects/Sky.js"));({clone:cloneModel}=await import("three/addons/utils/SkeletonUtils.js"));RAPIER=(await import("rapier")).default;await RAPIER.init(new URL("./vendor/rapier/rapier_wasm3d_bg.wasm",location.href))}
 catch(e){banner("Could not load local game libraries:\n"+e);throw e}

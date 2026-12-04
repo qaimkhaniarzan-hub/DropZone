@@ -57,7 +57,8 @@
 // only way to give the import graph another chance.
 (function () {
   const KEY = "dzBootTries", go = document.getElementById("go"), st = document.getElementById("st");
-  const tries = () => Number(sessionStorage.getItem(KEY) || 0);
+  const tries = () => { try { return Number(sessionStorage.getItem(KEY) || 0); } catch (e) { return 2; } };
+  window.__dzProg = Date.now();
   function fail(why) {
     console.error("boot failed:", why);
     if (window.__dzReady) { st.textContent = "Ready. " + (why && why.message ? why.message : ""); return; }
@@ -70,6 +71,10 @@
   (async () => {
     try { await import("./js/main.js?" + Date.now()); } catch (e) { fail(e); }
   })();
+  setInterval(() => {
+    if (window.__dzReady || window.__g || !(go && go.disabled)) return;
+    if (Date.now() - (window.__dzProg || Date.now()) > 75000) fail("timeout");
+  }, 10000);
   setTimeout(() => { if (!window.__dzReady && !window.__g && go && go.disabled) fail("timeout"); }, 120000);
 })();
 </script>
