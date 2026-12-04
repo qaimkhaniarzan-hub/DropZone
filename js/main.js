@@ -114,7 +114,7 @@ const S={phase:"TITLE",mode:"easy",t:0,phaseT:0,hp:100,ts:1,cp:null,timer:0,time
 const p=new V3(),v=new V3(),PL={x:0,y:0,z:0,vx:0,vz:0,speed:0,yaw:0,alive:true,mass:CFG.mass};
 const keys={};addEventListener("keydown",e=>{if(e.target.id==="nm")return;if(globalThis.__dzEditorActive&&e.code!=="F2"&&e.code!=="Escape")return;if(globalThis.__dzEditorActive&&e.code==="Escape")return;if(e.code==="Escape"||e.code==="KeyP"){if(!e.repeat)togglePause();return}if(S.paused)return;keys[e.code]=true;if(e.code==="Space"){e.preventDefault();space()}if(e.code==="KeyR")restartKey();if(e.code==="KeyM")A.mute();if(e.code==="KeyC")S.camMode=(S.camMode+1)%3;if(!e.repeat){if(e.code==="KeyQ")dodge(1);if(e.code==="KeyE")dodge(-1)}});addEventListener("keyup",e=>keys[e.code]=false);
 addEventListener("mousedown",e=>{if(globalThis.__dzEditorActive)return;if(e.button===0&&!(e.target.closest&&(e.target.closest("#title")||e.target.closest("#pause"))))keys.Mouse0=true});addEventListener("mouseup",e=>{if(e.button===0)keys.Mouse0=false});
-const MOUSE={x:-2,y:0,t:0};addEventListener("mousemove",e=>{MOUSE.x=(e.clientX/innerWidth)*2-1;MOUSE.y=-(e.clientY/innerHeight)*2+1;MOUSE.t=performance.now()});addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
+addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
 const inp={thr:0,brk:0,steer:0,hand:0,fire:0};
 ctx.say=t=>say([[t,3.4]],null,true);ctx.shake=k=>{S.shake=Math.max(S.shake,k)};ctx.hurt=n=>hurt(n);
 ctx.onKill=e=>{S.kills++};
@@ -198,7 +198,8 @@ function collapseEvents(dt){if(S.coll<0)return;S.coll+=dt;
   for(const[x,z]of S.fires){if(Math.random()<dt*9)FX.flame(x+rnd(-5,5),BH+rnd(0,4),z+rnd(-5,5),2.4);if(Math.random()<dt*6)FX.smoke(x+rnd(-5,5),BH+4,z+rnd(-5,5),4)}}
 function openRear(){if(S.rearOpen)return;S.rearOpen=true;rearCol(false);A.door()}
 function placeInBay(){sim.setPose(0,PA.position.y+PA_CAR_Y-padY,PA.position.z+8,0)}
-function newGame(){En.clearAll();En.resetScript();unglue();paRelease();MOUSE.t=0;collIdx=0;S.lives=S.mode==="hard"?1:3;H.setStep(0);S.sideA=-1;S.sideNext=S.t+10;S.objKey="";S.objDetail="";
+function syncCar(){const t=body.translation(),q=body.rotation();p.set(t.x,t.y,t.z);car.position.set(t.x,t.y,t.z);car.quaternion.set(q.x,q.y,q.z,q.w)}
+function newGame(){En.clearAll();En.resetScript();unglue();paRelease();collIdx=0;S.lives=S.mode==="hard"?1:3;H.setStep(0);S.sideA=-1;S.sideNext=S.t+10;S.objKey="";S.objDetail="";
   Object.assign(S,{phase:"INTRO",phaseT:0,hp:100,ts:1,cp:null,timer:0,timerOn:false,fin:false,finT:0,failT:0,rampOpen:false,time:0,closing:false,stopT:0,inBay:0,paFly:false,paT:0,flipT:0,slow:0,line:0,lineT:0,exit:0,blendK:1,coll:-1,fires:[],rearOpen:false,kills:0,spawnT:0,coreT:0,codes:false,paHover:true,paHT:0,heat:0,over:false,dashCd:0,iUntil:0,crashT:0});
   PA.visible=true;PA.position.set(0,padY,40);PA.rotation.set(0,0,0);PA.ramp.rotation.x=-1.5;PB.visible=false;FB.free=false;core.visible=coreRing.visible=true;rearCol(true);W.doors.rear.position.y=W.doors.rear.userData.baseY;setAlarm(false);
   placeInBay();paGlue();T.reset();setObj(null);$("msg").className="";$("brief").style.opacity=0;prompt_("");$("sub").textContent="";S.q=[];S.cb=null;S.subOn=false;FX.u.fade=1;A.setMood("intro");
@@ -260,23 +261,20 @@ function dodge(dir){if(!playing()||S.glued||S.dashCd>0||sim.gnd<2)return;const F
 const tq0=TUR?TUR.quaternion.clone():null,tqy=new THREE.Quaternion(),UPV=new V3(0,1,0);let turAng=0;
 const AIMV=new THREE.Vector3(),AIMPL=new THREE.Plane(new THREE.Vector3(0,1,0),0),AIMRAY=new THREE.Raycaster(),AIMPT=new THREE.Vector3();
 const AIMLN=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(),new V3()]),new THREE.LineBasicMaterial({color:0x77f0ff,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));AIMLN.frustumCulled=false;AIMLN.visible=false;scene.add(AIMLN);
-function mouseMode(){return MOUSE.t>0&&performance.now()-MOUSE.t<12000}
-function mouseAim(){if(!mouseMode())return null;AIMRAY.setFromCamera({x:MOUSE.x,y:MOUSE.y},cam);AIMPL.constant=-(p.y+1.1);if(!AIMRAY.ray.intersectPlane(AIMPL,AIMPT))AIMPT.set(p.x+AIMRAY.ray.direction.x*260,0,p.z+AIMRAY.ray.direction.z*260);const dx=AIMPT.x-p.x,dz=AIMPT.z-p.z,d=Math.hypot(dx,dz);if(d<3)return null;if(d>240){AIMPT.x=p.x+dx/d*240;AIMPT.z=p.z+dz/d*240}return AIMPT}
 function aimTurret(dt){
   if(!TUR)return;
-  const F2=sim.frame(),t=playing()?En.pickTarget(PL,F2.f,230,1.35):null,ma=playing()?mouseAim():null;let want=0;
-  if(ma){const dx=ma.x-p.x,dz=ma.z-p.z;want=Math.atan2(dx*F2.l.x+dz*F2.l.z,dx*F2.f.x+dz*F2.f.z)}else if(t){const dx=t.x-p.x,dz=t.z-p.z;want=Math.atan2(dx*F2.l.x+dz*F2.l.z,dx*F2.f.x+dz*F2.f.z)}
+  const F2=sim.frame(),t=playing()?En.pickTarget(PL,F2.f,230,1.35):null;let want=0;
+  if(t){const dx=t.x-p.x,dz=t.z-p.z;want=Math.atan2(dx*F2.l.x+dz*F2.l.z,dx*F2.f.x+dz*F2.f.z)}
   want=clamp(want,-2.55,2.55);
-  if(ma&&MUZ.length){car.updateMatrixWorld(true);MUZ[0].getWorldPosition(AIMV);AIMLN.geometry.setFromPoints([AIMV,new V3(ma.x,Math.max(ma.y,p.y+1.1),ma.z)]);AIMLN.visible=true;AIMLN.material.color.setHex(S.heat>.85?0xff3a1a:0x77f0ff);AIMLN.material.opacity=(keys.Mouse0||keys.KeyF)?.34:.1}else if(t&&MUZ.length){car.updateMatrixWorld(true);MUZ[0].getWorldPosition(AIMV);AIMLN.geometry.setFromPoints([AIMV,new V3(t.x,t.y,t.z)]);AIMLN.visible=true;AIMLN.material.opacity=.07}else AIMLN.visible=false;
+  if(t&&MUZ.length){car.updateMatrixWorld(true);MUZ[0].getWorldPosition(AIMV);AIMLN.geometry.setFromPoints([AIMV,new V3(t.x,t.y,t.z)]);AIMLN.visible=true;AIMLN.material.opacity=.07}else AIMLN.visible=false;
   turAng=angLerp(turAng,want,1-Math.exp(-9*dt));tqy.setFromAxisAngle(UPV,turAng);TUR.quaternion.copy(tq0).premultiply(tqy)}
 function gun(dt,fire){S.fireT=Math.max(S.fireT-dt,-.07);S.heat=Math.max(0,S.heat-(fire&&!S.over?0:.5)*dt);if(S.over&&S.heat<.3)S.over=false;
   if(!fire||S.over||!playing()||S.glued)return;
   for(let n=0;n<2&&S.fireT<=0;n++){S.fireT+=1/15;S.heat+=.04;if(S.heat>=1){S.over=true;break}shoot()}}
 function shoot(){const F2=sim.frame(),side=(S.gunSide*=-1),from=new V3(p.x+F2.f.x*2.1-F2.l.x*.5*side+F2.u.x*.75,p.y+F2.f.y*2.1-F2.l.y*.5*side+F2.u.y*.75,p.z+F2.f.z*2.1-F2.l.z*.5*side+F2.u.z*.75);
   if(MUZ.length){car.updateMatrixWorld(true);MUZ[side>0?0:MUZ.length-1].getWorldPosition(from)}
-  const t=En.pickTarget(PL,F2.f,230,1.35),ma=mouseMode()?mouseAim():null;let dir;
-  if(ma)dir=new V3(ma.x-from.x,(p.y+1.1)-from.y,ma.z-from.z).normalize();
-  else if(t){const tt=Math.hypot(t.x-from.x,t.z-from.z)/300;dir=new V3(t.x+t.vx*tt-from.x,t.y-from.y,t.z+t.vz*tt-from.z).normalize()}else dir=new V3(F2.f.x,F2.f.y+.01,F2.f.z).normalize();
+  const t=En.pickTarget(PL,F2.f,230,1.35);let dir;
+  if(t){const tt=Math.hypot(t.x-from.x,t.z-from.z)/300;dir=new V3(t.x+t.vx*tt-from.x,t.y-from.y,t.z+t.vz*tt-from.z).normalize()}else dir=new V3(F2.f.x,F2.f.y+.01,F2.f.z).normalize();
   dir.x+=rnd(-.006,.006);dir.y+=rnd(-.006,.006);dir.z+=rnd(-.006,.006);dir.normalize();
   En.shoot(from,dir);S.shotN=(S.shotN||0)+1;S.shake=Math.max(S.shake,.045);if(S.shotN%2===0)A.shot(false);FX.fire.emit(from.x,from.y,from.z,0,0,0,.9,.06,{r:1,g:.9,b:.5,grow:1,drag:5,alpha:.9})}
 function readInput(dt){
@@ -363,7 +361,7 @@ const bayW=(x,y,z)=>tmp.set(P0.x+x,P0.y+y,P0.z+z).clone();
 const ease=t=>t*t*(3-2*t);
 function directorShot(){const ph=S.phase,t=S.phaseT,lt=S.lineT;
   if(ph==="INTRO"){
-    if(t<5.5){const k=t/5.5;shot.pos.set(P0.x-45+k*9+Math.sin(t*1.3)*.15,PADH+9+k*.7,P0.z+108-k*8);shot.look.set(P0.x,P0.y+2,P0.z+16);shot.fov=lerp(39,35,k);return true}
+    if(t<5.5){const k=t/5.5;shot.pos.set(P0.x-26+k*6+Math.sin(t*1.3)*.12,PADH+5.2+k*.6,P0.z+64-k*7);shot.look.set(P0.x,P0.y+2.4,P0.z+18);shot.fov=lerp(50,45,k);return true}
     const k=clamp((t-5.5)/3.5,0,1);shot.pos.copy(bayW(-2.5+k*.9,2.35+Math.sin(t*2)*.015,1.6+k*2.6));shot.look.copy(bayW(0,1.45,8.5));shot.fov=lerp(56,50,k);return true}
   if(ph==="BRIEF"||(ph==="READY"&&S.exit<1)){
     const n=ph==="READY"?4:S.line;
@@ -373,7 +371,7 @@ function directorShot(){const ph=S.phase,t=S.phaseT,lt=S.lineT;
     else if(n===3){shot.pos.copy(bayW(3.6,1.8,-3+lt*.4));shot.look.copy(bayW(0,1,8));shot.fov=32}
     else{shot.pos.copy(bayW(1.6+Math.sin(S.t*.4)*.2,1.0,-5));shot.look.copy(bayW(0,1.7+Math.min(lt,3)*.1,15));shot.fov=lerp(30,25,clamp(lt/6,0,1))}
     return true}
-  if(ph==="READY"&&S.exit===1){shot.pos.set(P0.x+8.5,PADH+.9,P0.z+39);tmp.set(0,padY-1.5,P0.z+36);shot.look.copy(tmp).lerp(p,.65);shot.fov=30;return true}
+  if(ph==="READY"&&S.exit===1){shot.pos.set(P0.x+8.5,PADH+.9,P0.z+39);tmp.set(0,padY-1.5,P0.z+36);shot.look.copy(tmp).lerp(p,.65);shot.fov=40;return true}
   if(ph==="ESCAPE"&&S.slow>0&&S.coll>=0&&S.coll<3){const a=1.1+S.coreT*1.1;shot.pos.set(p.x+Math.cos(a)*8.5,p.y+1.5+S.coreT*.5,p.z+Math.sin(a)*8.5);shot.look.set(p.x,p.y+1,p.z);shot.fov=36;return true}
   if(S.fin&&ph==="ESCAPE"){const F2=sim.frame(),fx=F2.f.x,fz=F2.f.z;shot.pos.set(p.x-fz*16+fx*(-8+S.finT*10),p.y+2.5,p.z+fx*16+fz*(-8+S.finT*10));shot.look.set(p.x+fx*3,p.y+1,p.z+fz*3);shot.fov=36;return true}
   if(ph==="WIN"){const a=S.finT*.35+.6;shot.pos.set(PB.position.x+Math.sin(a)*24,PB.position.y+6,PB.position.z+34+Math.cos(a)*10);shot.look.set(p.x,p.y+1,p.z);shot.fov=36;return true}
@@ -385,20 +383,32 @@ function sideShot(dt,ok){
   S.sideA+=dt;if(S.sideA>S.sideDur){S.sideA=-1;S.sideNext=S.t+rnd(14,24);return 0}
   return sm(0,.8,S.sideA)*(1-sm(S.sideDur-1,S.sideDur,S.sideA))}
 let shakeT=0;
-function updateCam(dt){const ph=S.phase;let cine=false;
-  if(ph==="TITLE"){const a=S.t*.12;shot.pos.set(Math.sin(a)*132,PADH+26+Math.sin(S.t*.2)*2,P0.z+Math.cos(a)*132+10);shot.look.set(0,P0.y+6,P0.z);shot.fov=42;cine=true;camPos.copy(shot.pos);camLook.copy(shot.look)}
+const _camD=new V3();let _camRay=null;
+function camBlocked(ax,ay,az,bx,by,bz){try{
+  if(!RAPIER||!RAPIER.Ray)return 0;if(!_camRay)_camRay=new RAPIER.Ray({x:0,y:0,z:0},{x:0,y:0,z:1});
+  _camD.set(bx-ax,by-ay,bz-az);const d=_camD.length();if(d<.1)return 0;_camD.multiplyScalar(1/d);
+  _camRay.origin.x=ax;_camRay.origin.y=ay;_camRay.origin.z=az;_camRay.dir.x=_camD.x;_camRay.dir.y=_camD.y;_camRay.dir.z=_camD.z;
+  const h=world.castRay(_camRay,d-.25,true,undefined,undefined,undefined,body);if(!h)return 0;
+  const t=h.timeOfImpact!==undefined?h.timeOfImpact:h.toi;return t>0?t:0}catch(e){return 0}}
+function updateCam(dt){const ph=S.phase;let cine=false,occSnap=false;
+  if(ph==="TITLE"){const a=Math.sin(S.t*.16)*.6,rr=3.05+Math.sin(S.t*.11)*.3;shot.pos.set(p.x+Math.sin(a)*rr,p.y+1.28+Math.sin(S.t*.33)*.05,p.z-Math.cos(a)*rr);shot.look.set(p.x,p.y+.55,p.z);shot.fov=53;cine=true;camPos.copy(shot.pos);camLook.copy(shot.look)}
   else if(directorShot()){cine=true;camPos.copy(shot.pos);camLook.copy(shot.look);S.camYaw=PL.yaw;S.blendK=0}
   else{S.blendK=Math.min(1,S.blendK+dt*.55);const F2=sim.frame(),hs=PL.speed,fsp=sim.fwdSpeed;
     const vyaw=hs>6&&fsp>0?Math.atan2(-v.x,-v.z):PL.yaw;S.camYaw=angLerp(S.camYaw,angLerp(PL.yaw,vyaw,clamp((hs-8)/22,0,.4)),1-Math.exp(-3.4*dt));
-    const m=S.camMode,fx=-Math.sin(S.camYaw),fz=-Math.cos(S.camYaw),speedT=clamp(hs/55,0,1),dist=[7.6+Math.min(hs,55)*.085,10.4+speedT*3.4,0][m],ht=[2.6+Math.min(hs,55)*.02,3.5,0][m],camSide=clamp(sim.steer*.85+(v.x*F2.l.x+v.z*F2.l.z)*.018,-1.6,1.6),pp=m===2?tmp.set(p.x+F2.f.x*.9+F2.u.x*.55,p.y+F2.f.y*.9+.55,p.z+F2.f.z*.9+F2.u.z*.55).clone():tmp.set(p.x-fx*dist+Math.cos(S.camYaw)*camSide,p.y+ht,p.z-fz*dist-Math.sin(S.camYaw)*camSide).clone();
+    const m=S.camMode,fx=-Math.sin(S.camYaw),fz=-Math.cos(S.camYaw),speedT=clamp(hs/55,0,1),dist=[4.7+Math.min(hs,55)*.05,6.4+speedT*2.4,0][m],ht=[1.95+Math.min(hs,55)*.016,2.6,0][m],camSide=clamp(sim.steer*.85+(v.x*F2.l.x+v.z*F2.l.z)*.018,-1.6,1.6),pp=m===2?tmp.set(p.x+F2.f.x*.9+F2.u.x*.55,p.y+F2.f.y*.9+.55,p.z+F2.f.z*.9+F2.u.z*.55).clone():tmp.set(p.x-fx*dist+Math.cos(S.camYaw)*camSide,p.y+ht,p.z-fz*dist-Math.sin(S.camYaw)*camSide).clone();
     const sw=sideShot(dt,m===0&&playing()&&hs>9&&!S.fin&&S.slow<=0&&S.t-S.lastHit>1.2&&!En.warn);
     if(sw>0){const lx=fz,lz=-fx,k=S.sideA/S.sideDur;SPV.set(p.x+lx*3.3+fx*lerp(-2.4,2.8,k),p.y+1+.3*k,p.z+lz*3.3+fz*lerp(-2.4,2.8,k));const sg=terrain(SPV.x,SPV.z)+1;if(SPV.y<sg)SPV.y=sg;pp.lerp(SPV,sw)}
+if(m!==2&&!(sw>0)&&!S.glued&&(playing()||S.phase==="READY")){const ty=p.y+1.2,b=camBlocked(p.x,ty,p.z,pp.x,pp.y,pp.z);if(b){let cx=0,cy=0,cz=0,ok=false;
+if(b>2.8){const dx=pp.x-p.x,dy=pp.y-ty,dz=pp.z-p.z,L=Math.hypot(dx,dy,dz)||1,kk=Math.max(2.3,b-.55)/L;cx=p.x+dx*kk;cy=ty+dy*kk;cz=p.z+dz*kk;ok=!camBlocked(p.x,ty,p.z,cx,cy,cz)}
+if(!ok)for(const[a2,dd,hh]of[[0,4.9,1.9],[.65,4.7,1.95],[-.65,4.7,1.95],[1.2,4.6,1.85],[-1.2,4.6,1.85],[2.7,4.4,2.1]]){const dx=fx*Math.cos(a2)+fz*Math.sin(a2),dz=-fx*Math.sin(a2)+fz*Math.cos(a2);cx=p.x+dx*dd;cy=p.y+hh;cz=p.z+dz*dd;if(!camBlocked(p.x,ty,p.z,cx,cy,cz)){ok=true;break}}
+if(!ok){cx=p.x-fx*4.4;cy=p.y+2.2;cz=p.z-fz*4.4}
+pp.set(cx,cy,cz);occSnap=true}}
     const gy=terrain(pp.x,pp.z)+1.25;if(m!==2&&pp.y<gy)pp.y=gy;
     if(m===2){camPos.copy(pp);camLook.set(p.x+F2.f.x*30,p.y+F2.f.y*30+.5,p.z+F2.f.z*30)}
-    else{camPos.lerp(pp,1-Math.exp(-lerp(2.3,30,sw)*dt));const lk=tmp.set(p.x+fx*(m?8:5.6+hs*.07),p.y+1.15+(m?.6:0),p.z+fz*(m?8:5.6+hs*.07));if(sw>0){SLV.set(p.x+fx*26-fz*1.5,p.y+.9,p.z+fz*26+fx*1.5);lk.lerp(SLV,sw)}camLook.lerp(lk,1-Math.exp(-lerp(14,30,sw)*dt))}
-    shot.fov=(m===2?58:50)+Math.min(hs,55)*.3-sw*8;shot.roll=clamp(sim.steer*hs*.0045,-.07,.07)*(S.camMode===2?1.4:1)*(1-sw)}
+    else{if(occSnap)camPos.copy(pp);else camPos.lerp(pp,1-Math.exp(-lerp(6.5,30,sw)*dt));const lk=tmp.set(p.x+fx*(m?8:4.6+hs*.05),p.y+1.15+(m?.6:0),p.z+fz*(m?8:4.6+hs*.05));if(sw>0){SLV.set(p.x+fx*26-fz*1.5,p.y+.9,p.z+fz*26+fx*1.5);lk.lerp(SLV,sw)}if(occSnap)lk.set(p.x,p.y+.95,p.z);camLook.lerp(lk,1-Math.exp(-lerp(occSnap?22:14,30,sw)*dt))}
+    shot.fov=(m===2?64:56)+Math.min(hs,55)*.34-sw*8;shot.roll=clamp(sim.steer*hs*.0045,-.07,.07)*(S.camMode===2?1.4:1)*(1-sw)}
   cam.position.copy(camPos);
-  shakeT+=dt*37;const k=S.shake+(PL.speed>10&&sim.gnd>0&&!cine?Math.min(PL.speed,50)*.0014:0)+(S.phase==="READY"||S.phase==="INTRO"||S.phase==="BRIEF"?.012:0);
+  shakeT+=dt*37;const k=cine?S.shake*.3:S.shake+(PL.speed>10&&sim.gnd>0?Math.min(PL.speed,50)*.0012:0);
   cam.position.x+=(Math.sin(shakeT*1.1)+Math.sin(shakeT*2.3))*.5*k;cam.position.y+=(Math.sin(shakeT*1.7)+Math.sin(shakeT*2.9))*.5*k;S.shake*=Math.exp(-4*dt);
   cam.lookAt(camLook);cam.rotateZ(cine?0:shot.roll);cam.fov=lerp(cam.fov,shot.fov,cine?1:Math.min(1,dt*4));cam.updateProjectionMatrix();
   document.body.classList.toggle("cine",cine||S.slow>0)}
@@ -422,8 +432,7 @@ function hud(rdt){const sp=PL.speed;$("hp").firstChild.style.width=clamp(S.hp,0,
   $("vig").style.boxShadow=(S.lastHit&&S.t-S.lastHit<.4)?"inset 0 0 150px rgba(255,34,10,.4)":(playing()&&S.hp<25)?"inset 0 0 120px rgba(255,18,6,.22)":"none";$("heat").firstChild.style.width=S.heat*100+"%";$("heat").firstChild.style.background=S.over?"#ff2a1a":"#ff9a3a";$("dgb").firstChild.style.width=(1-clamp(S.dashCd/1.8,0,1))*100+"%";
   if(playing())prompt_(En.warn?(En.warn>1?"⚠ LOCKED ON – DODGE!  (Q / E)":"⚠ TARGETED – break line of sight"):"");
   const xh=$("xh");if(playing()&&!S.glued&&!document.body.classList.contains("cine")){const F2=sim.frame(),t=En.pickTarget(PL,F2.f),k=t?XV.set(t.x,t.y,t.z):XV.set(p.x+F2.f.x*70,p.y+F2.f.y*70+.5,p.z+F2.f.z*70);
-    if(mouseMode()){xh.style.display="block";xh.style.left=((MOUSE.x*.5+.5)*innerWidth)+"px";xh.style.top=((-MOUSE.y*.5+.5)*innerHeight)+"px";xh.className=t?"t":""}
-    else{cam.updateMatrixWorld(true);k.project(cam);if(k.z<1&&k.z>-1){xh.style.display="block";xh.style.left=(k.x*.5+.5)*innerWidth+"px";xh.style.top=(-k.y*.5+.5)*innerHeight+"px";xh.className=t?"t":""}else xh.style.display="none"}}else xh.style.display="none"}
+    {cam.updateMatrixWorld(true);k.project(cam);if(k.z<1&&k.z>-1){xh.style.display="block";xh.style.left=(k.x*.5+.5)*innerWidth+"px";xh.style.top=(-k.y*.5+.5)*innerHeight+"px";xh.className=t?"t":""}else xh.style.display="none"}}else xh.style.display="none"}
 const XV=new V3();
 $("nm").value=NAME==="Raptor"?"":NAME;
 $("bE").onclick=()=>{S.mode="easy";$("bE").className="sel";$("bH").className=""};$("bH").onclick=()=>{S.mode="hard";$("bH").className="sel";$("bE").className=""};
@@ -434,7 +443,7 @@ if(SOFT)msg("⚠ HARDWARE ACCELERATION OFF","enable GPU acceleration for a playa
 globalThis.__dzReady=true;try{sessionStorage.removeItem("dzBootTries")}catch(e){}
 try{$("go").disabled=false;$("go").textContent="▶ START";}catch(e){FATAL(e)}
 try{$("pResume").onclick=togglePause;$("pRestart").onclick=()=>{togglePause();if(S.cp&&S.mode==="easy"&&playing())respawn();else newGame()};$("pMute").onclick=()=>A.mute();$("pQuit").onclick=()=>location.reload();}catch(e){FATAL(e)}
-try{placeInBay();}catch(e){FATAL(e)}
+try{placeInBay();syncCar()}catch(e){FATAL(e)}
 try{if(car)car.traverse(o=>{o.userData.dzNoCull=true});[PA,PB].forEach(g=>g.traverse(o=>{o.userData.dzNoCull=true}));}catch(e){FATAL(e)}
 (function dress(){try{status("Dressing the desert…");import("./props.js").then(P=>P.decorate({THREE,scene,W,status})).then(()=>{try{W.buildCull(scene)}catch(e){console.warn("cull:",e)}},e=>{console.warn("props:",e);try{W.buildCull(scene)}catch(e2){}})}catch(e){console.warn("props:",e);try{W.buildCull(scene)}catch(e2){}}})();
 try{HUD.init();}catch(e){FATAL(e)}globalThis.__g={S,sim,body,En,W,PA,PB,FB,PL,p,v,world,newGame,respawn,terrain,Z,keys,A,FX,cam,inp,T,H,roadX};
