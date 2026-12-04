@@ -183,14 +183,14 @@ export async function dressFacility(ctx, W){
   }
   if(M.hangar){
     pad(142, F + 12, 30, 48, 8.05);
-    put(M.hangar, 142, F + 12, Math.PI / 2, 1, 8.05);
+    put(M.hangar, 142, F + 12, Math.PI / 2, 1, 8.06);
     solid(13.3, 8.05, 22.75, 142, 16.1, F + 12); obs(142, F + 12, 13.3, 22.75);
   }
 
   // The old west storehouse becomes the detailed warehouse.
   if(M.warehouse){
     pad(-62, F + 30, 24, 18, 8.04);
-    put(M.warehouse, -62, F + 30, Math.PI, 1, 8.04);
+    put(M.warehouse, -62, F + 30, Math.PI, 1, 8.05);
     solid(10.15, 4, 7.3, -62, 12.04, F + 30); obs(-62, F + 30, 10.15, 7.3);
   }
 
