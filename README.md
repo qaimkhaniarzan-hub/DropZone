@@ -20,3 +20,11 @@ portal + sliding leaf) and turret. One south vehicle gate; the north wall drops 
 the scripted escape breach.
 
 Keys: W/S gas/brake, A/D steer, Space handbrake, LMB or F gun, Q/E dodge-hop, C camera, R checkpoint, M mute, P or Esc pause
+
+Visual pass
+  - Sand and road now use the 4K PBR sets in assets/textures/terrain (sand is capped to 2K at
+    runtime for VRAM; asphalt keeps its painted centre and edge lines).
+  - The 3.40 m hero buggy is scaled to 4.75 m, seated at the cargo-bay floor with the wheels
+    locked while parked; chase camera is closer with a 46-degree base FOV.
+  - The remaining procedural art and the exact asset list needed to replace it are tracked in
+    ASSET_NEEDS.md. Nothing there is claimed complete until the asset loads on the route.
