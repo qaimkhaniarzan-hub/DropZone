@@ -1,5 +1,6 @@
 import {Z,PADH,terrain,roadX,trackX,clamp,lerp,rnd,sm} from './core.js';
 import {dressFacility} from './facility.js';
+import {dressPerimeter} from './perimeter.js';
 export function buildWorld(ctx){
   const {THREE,RAPIER,world,scene}=ctx,W={obs:[],lamps:[],spin:[],blink:[],fires:[],towers:[],turretSpots:[],doors:{},plantPoses:[],drumPoses:[],wreckPoses:[],procWrecks:[]};
   W.PLANE_SCALE=1.3;W.PLANE_DOOR_LOCAL_Z=7.9986290932*W.PLANE_SCALE;W.PLANE_RAMP_HINGE_Z=28;W.PLANE_ROOT_Y=8.0767326355*W.PLANE_SCALE;W.PLANE_ROOT_Z=W.PLANE_RAMP_HINGE_Z-W.PLANE_DOOR_LOCAL_Z;
@@ -91,14 +92,7 @@ export function buildWorld(ctx){
   const F=Z.fac,B=8,conc=mat(0x8d9096,{roughness:.9}),dark=mat(0x45494f,{roughness:.8}),hazard=new THREE.MeshStandardMaterial({map:canvasTex(64,64,(g,w,h)=>{g.fillStyle="#e6b400";g.fillRect(0,0,w,h);g.fillStyle="#111";for(let i=-2;i<6;i++){g.beginPath();g.moveTo(i*16,0);g.lineTo(i*16+8,0);g.lineTo(i*16+8-h,h);g.lineTo(i*16-h,h);g.fill()}},1,1),roughness:.7});
   const glow=emis(0x66ccff,1.6),redGlow=emis(0xff2200,2.5),winMat=emis(0xffd88a,1.3);
   const lamp=(x,z,h=9)=>{cyl(.22,h,0x2a2d31,x,B+h/2,z);const hd=box(2.2,.3,.8,emis(0xfff0c0,2.2),x,B+h,z);W.lamps.push(hd)};
-  const WH=6,WT=2;
-  wall(WT,WH,180,conc,-90,B+WH/2,F);wall(WT,WH,180,conc,90,B+WH/2,F);
-  for(const sz of[-90,90]){wall(75,WH,WT,conc,-52.5,B+WH/2,F+sz);wall(75,WH,WT,conc,52.5,B+WH/2,F+sz)}
-  for(let t=-90;t<=90;t+=15){for(const[px,pz]of[[-90,F+t],[90,F+t],[t,F-90],[t,F+90]]){if(Math.abs(t)<16&&Math.abs(pz-F)>80)continue;box(2.6,WH+1.4,2.6,dark,px,B+(WH+1.4)/2,pz)}}
-  for(const sz of[-90,90]){box(75,.35,.35,0x222,-52.5,B+WH+.9,F+sz);box(75,.35,.35,0x222,52.5,B+WH+.9,F+sz)}
-  for(const sx of[-90,90])box(.35,.35,180,0x222,sx,B+WH+.9,F);
-  for(const sz of[-90,90])for(const gx of[-16,16]){box(3,WH+3,3,hazard,gx,B+(WH+3)/2,F+sz);box(3.2,.8,3.2,dark,gx,B+WH+3.4,F+sz)}
-  const arm=box(14,.4,.5,hazard,-8,B+1.4,F+90);arm.userData.hinge=true;W.doors.barrier=arm;
+  // The perimeter is the rebuilt Meridian wall/gate set in js/perimeter.js.
   // Guard booth is the detailed GLB installed by facility.js
   for(const[tx,tz]of[[-84,F+84],[84,F+84],[-84,F-84],[84,F-84]]){const g=new THREE.Group();g.position.set(tx,B,tz);scene.add(g);
     for(const[a,b]of[[-2,-2],[2,-2],[-2,2],[2,2]])box(.5,11,.5,dark,a,5.5,b,g);box(6.5,3,6.5,0x6c7178,0,12.5,0,g);box(6.6,1,6.6,0x3a3e44,0,14.5,0,g);box(5,1.1,.2,winMat,0,12.8,3.3,g);
@@ -194,5 +188,6 @@ W.ok=ok;W.B=B;W.F=F;
     col(hit.x,.08,bayDepth/2,0,roof-.08,bayCenter,g.pb);col(hit.x,hit.y,.08,0,hit.cy,front+.08,g.pb);
     // Thin ramp slab starts at the GLB Door hinge and extends aft, rather than colliding at the placeholder's old offset.
     col(3.5,.14,5.96,0,.12,5.96,g.rb);return g};
+  dressPerimeter(ctx,W).catch(e=>console.warn('perimeter',e));
   dressFacility(ctx,W).catch(e=>console.warn('facility',e));
   return W}

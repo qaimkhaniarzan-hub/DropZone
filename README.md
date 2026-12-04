@@ -4,7 +4,7 @@ Run: double-click PLAY.bat (needs Python 3; three.js, Rapier and every model are
 
 Folders
   css/                  style sheet
-  js/                   game code (main, vehicle, world, facility, props, enemies, heist, train, hud, models, fx, audio, core)
+  js/                   game code (main, perimeter, vehicle, world, facility, props, enemies, heist, train, hud, models, fx, audio, core)
   assets/models/player  buggy.glb + README (wheel and turret node names)
   assets/models/enemies one folder per enemy: rammer, buggy, technical, tank, truck (model.glb each)
   assets/models/turret_sentry  facility sentry (model.glb)
@@ -14,5 +14,9 @@ Folders
   vendor/                     local three.js and Rapier runtime
   assets/audio          sound files, list in docs/AUDIO_NEEDED.md
   docs/                 audio list
+
+Perimeter: js/perimeter.js builds the Meridian wall from facility_wall_10m, main_gate (GATE 01
+portal + sliding leaf) and turret. One south vehicle gate; the north wall drops a 20 m pair for
+the scripted escape breach.
 
 Keys: W/S gas/brake, A/D steer, Space handbrake, LMB or F gun, Q/E dodge-hop, C camera, R checkpoint, M mute, P or Esc pause

@@ -50,7 +50,6 @@ addEventListener("keydown",e=>{if(e.code==="F3"){STATS=!STATS;document.body.clas
 const ST={a:0,n:0,t:0};renderer.info.autoReset=!STATS;
 const W=buildWorld(ctx);ctx.W=W;ctx.cloneModel=cloneModel;const H=createHeist(ctx,W),T=createTrain(ctx,W);
 const {B:BH,F}=W;const PA=W.makePlane(0,PADH+3.6,40),PB=W.makePlane(0,-800,0);PA.name="Extraction C-17";PB.name="Finale extraction plane";PA.userData.editorExclude=PB.userData.editorExclude=true;PB.visible=false;
-new GLTFLoader().load("assets/models/gate_pylon.glb",gl=>{for(const z of[Z.fac+90,Z.fac-90])for(const sx of[-16.6,16.6]){const o=gl.scene.clone(true);o.name=`Gate pylon ${sx<0?"west":"east"}`;o.position.set(sx,BH,z);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});scene.add(o)}});
 new GLTFLoader().load("assets/models/plane_runtime.glb",gl=>{window.PLANE=gl.scene});
 new GLTFLoader().load("assets/models/train_crate.glb",gl=>{for(const d of[[19,Z.fac-44,.45],[-21,Z.fac-56,-.7]]){const o=gl.scene.clone(true);o.name="Vault crate prop";o.position.set(d[0],BH,d[1]);o.rotation.y=d[2];o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});scene.add(o)}});const padY=PA.position.y,PA_V=3.5,PAD0=terrain(0,40);
 function toast(t){const d=document.createElement("div");d.style.cssText="position:fixed;left:50%;bottom:60px;transform:translateX(-50%);z-index:50;background:#3a2600e8;border:2px solid #ffd27a;color:#fff;padding:10px 16px;max-width:80vw;font:14px/1.45 'Segoe UI',Arial,sans-serif;white-space:pre-wrap;pointer-events:none;transition:opacity 1s";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.style.opacity=0,14000);setTimeout(()=>d.remove(),15500)}
@@ -324,7 +323,7 @@ function update(dt,rdt){
     if(S.phase==="INFIL"&&H.step===3&&Math.hypot(p.x-12,p.z-(F-30))<8.5&&p.y<BH+4){
       S.phase="ESCAPE";core.visible=coreRing.visible=false;S.timer=20;S.timerOn=true;S.coll=0;S.slow=2.6;S.coreT=0;S.alert=1;FX.u.flash=.8;A.setMood("escape");setAlarm(true);openRear();H.escape();
       S.objDetail="";setObj(0,Z.cliff-5,"Escape – then hit the cliff ramp");checkpoint("Core secured","ESCAPE");S.cp.timer=20;En.reinforce(PL);
-      say([["HANDLER: Core secured – the facility is going critical! Out the back, GO!",3.4],["HANDLER: Reinforcements behind you. Stay on the gas – extraction will find you.",3.4]])}
+      say([["HANDLER: Core secured – the facility is going critical! I blew the north wall. Out the back and through the breach – GO!",4.2],["HANDLER: Reinforcements behind you. Stay on the gas – extraction will find you.",3.4]])}
     if(S.phase==="ESCAPE"){
       if(S.timerOn){S.timer-=dt;if(Math.floor(S.timer)!==Math.floor(S.timer+dt)&&S.timer<20)A.beep(880);
         if(S.timer<=0){S.timerOn=false;if(Math.hypot(p.x,p.z-F)<200)fail("Caught in the blast.");else{FX.explode(0,BH+8,F,24);A.boom(2);S.shake=1.2}}}
@@ -458,7 +457,7 @@ if(PERF){PERF.a+=rawMs;PERF.n++;PERF.t+=rawMs;if(PERF.t>1000){const ri=renderer.
   if(S.paused){editor.update();FX.render(0);return}
   if(S.phase!=="TITLE"){update(rdt*S.ts,rdt);FX.u.fade=Math.max(0,FX.u.fade-rdt*.5)}
   else{S.t+=rdt;FX.update(rdt)}
-  W.tick(rdt);try{W.cullTick(cam.position)}catch(e){}const dtc=S.phase==="TITLE"?rdt:rdt;if(editor.active)editor.update();else updateCam(dtc);
+  W.tick(rdt);W.perimeterTick?.(rdt);try{W.cullTick(cam.position)}catch(e){}const dtc=S.phase==="TITLE"?rdt:rdt;if(editor.active)editor.update();else updateCam(dtc);
   if(S.phase!=="TITLE")FX.dust.emit(cam.position.x+rnd(-30,30),cam.position.y+rnd(-6,6),cam.position.z+rnd(-30,30),.5+rnd(-.2,.2),rnd(-.05,.05),rnd(-.2,.2),.18,5,{r:1,g:.86,b:.6,grow:.1,drag:.1,alpha:.14});
   if(S.phase!=="TITLE"){radar();hud(rdt)}
   const hs=PL.speed,spdK=clamp((hs-11)/30,0,1),airK=S.fin?clamp(S.finT*1.5,0,1):0;

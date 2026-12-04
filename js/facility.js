@@ -136,9 +136,9 @@ export async function dressFacility(ctx, W){
   // Landmarks outside the wall are far from the sun shadow camera; skip their shadow pass.
   const noCast = g => { g.traverse(o => { if(o.isMesh) o.castShadow = false; }); return g };
 
-  const names = ["gate_arch","guard_booth","control_tower","radar_dish","silo_cluster","water_tower",
+  const names = ["guard_booth","control_tower","radar_dish","silo_cluster","water_tower",
     "hangar","warehouse","container_rust","fence_10m","floodlight_mast","jersey_barrier",
-    "boom_barrier","windsock","generator_enclosed","generator_open","crate","pallet","oil_drum","tyre_stack","traffic_cone"];
+    "windsock","generator_enclosed","generator_open","crate","pallet","oil_drum","tyre_stack","traffic_cone"];
   const M = {};
   for(const name of names){
     try{
@@ -156,14 +156,11 @@ export async function dressFacility(ctx, W){
     }
   }
 
-  // Gate arches on both checkpoints.
-  if(M.gate_arch) spread(M.gate_arch, [{x: 0, z: F + 93}, {x: 0, z: F - 93, ry: Math.PI}]);
-
-  // Guard booth at the south gate (replaces the placeholder box).
+  // Guard booth outside the rebuilt south wall, beside the approach road.
   if(M.guard_booth){
-    put(M.guard_booth, 22, F + 84, Math.PI / 2);
-    solid(2.95, 2.65, 1.95, 22, B + 2.65, F + 84);
-    obs(22, F + 84, 2.95, 1.95);
+    put(M.guard_booth, 20, F + 99, Math.PI / 2);
+    solid(2.95, 2.65, 1.95, 20, B + 2.65, F + 99);
+    obs(20, F + 99, 2.95, 1.95);
   }
 
   // Landmarks outside the wall.
@@ -224,10 +221,6 @@ export async function dressFacility(ctx, W){
     spread(M.jersey_barrier, items);
     for(const it of items) solid(.75, .45, 1.5, it.x, B + .45, it.z);
   }
-  if(M.boom_barrier){
-    put(M.boom_barrier, -12, F + 97, Math.PI);
-    solid(.4, 2.6, .4, -12, B + 2.6, F + 97);
-  }
   if(M.windsock){
     put(M.windsock, 30, F + 100, .4);
     solid(.14, 3, .14, 30, ground(30, F + 100) + 3, F + 100);
@@ -242,6 +235,6 @@ export async function dressFacility(ctx, W){
   };
   for(const name of Object.keys(clutter))
     if(M[name]) spread(M[name], clutter[name].map(([x, z, ry]) => ({x, z, ry})));
-  if(M.traffic_cone) spread(M.traffic_cone, [[13, F + 96], [17, F + 99], [-17, F + 99], [-13, F + 96]]
+  if(M.traffic_cone) spread(M.traffic_cone, [[13, F + 96], [15.2, F + 99], [-17, F + 99], [-13, F + 96]]
     .map(([x, z]) => ({x, z})));
 }

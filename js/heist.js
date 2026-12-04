@@ -17,9 +17,6 @@ export function createHeist(ctx,W){
       o.want=v;
       if(quiet){o.open=v;m.position.y=o.baseY+o.h*v*.97;if(v)o.rm();else o.mk()}};
     o.mk();doors.push(o);return o}
-  const metal=mat(0x2f3338,{metalness:.55});
-  const gateS=door(30,6,1.4,metal,0,B+3,F+90),gateN=door(30,6,1.4,metal,0,B+3,F-90);
-  for(const g of[gateS,gateN]){box(30,.5,1.6,hazard,0,-2.6,0,g.m);box(30,.5,1.6,hazard,0,2.6,0,g.m)}
   const shutter=door(50,14,1.4,mat(0x3b4046,{metalness:.55}),0,B+7,F+18);
   for(let i=0;i<5;i++)box(50,.4,1.6,hazard,0,-6+i*3,0,shutter.m);
   const vault=door(11,5,.8,new THREE.MeshStandardMaterial({color:0xff2a2a,emissive:0xff2a2a,emissiveIntensity:1.2,transparent:true,opacity:.55}),12,B+2.5,F-24);
@@ -56,14 +53,14 @@ export function createHeist(ctx,W){
     H.step=n;H.hack=n>=2?1:0;H.hackStarted=n>=2;H.ev.length=0;
     for(const t of H.gens){t.alive=n<1;t.hp=t.max;t.active=n<1;setWreck(t,n>=1)}
     lk.alive=n<3;lk.hp=lk.max;lk.active=n===2;setWreck(lk,n>=3);
-    gateS.set(n>=1?1:0,true);shutter.set(n>=2?1:0,true);vault.set(n>=3?1:0,true);gateN.set(n>=4?1:0,true);
+    W.gateCtl?.set(n>=1,true);shutter.set(n>=2?1:0,true);vault.set(n>=3?1:0,true);W.breachCtl?.set(n>=4,true);
     ring.visible=beam.visible=n<2};
-  H.escape=()=>{H.step=4;gateN.set(1)};
+  H.escape=()=>{H.step=4;W.gateCtl?.set(true);W.breachCtl?.set(true)};
   H.pop=()=>H.ev.splice(0);
   H.update=(dt,P,active)=>{
     H.t+=dt;
     if(active){
-      if(H.step===0&&!H.gens.some(g=>g.alive)){H.step=1;gateS.set(1);H.ev.push(1)}
+      if(H.step===0&&!H.gens.some(g=>g.alive)){H.step=1;W.gateCtl?.set(true);H.ev.push(1)}
       else if(H.step===1){
         const inn=Math.hypot(P.x-term.x,P.z-term.z)<9;
         if(inn&&!H.hackStarted){H.hackStarted=true;H.ev.push("hackStart")}
