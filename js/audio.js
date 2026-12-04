@@ -1,6 +1,7 @@
+import {clamp} from './core.js';
 export function createAudio(ui){
   let AC,mus,sfx,nb,mood=null,synthOn=true,step=0,nextT=0,cur=null,eng={},loops={};const A={SB:{}};
-  const WANT=["engine_harley_loop","engine_loop","dirt_loop","ramp_hydraulic","explosion_large","explosion_small","cannon","machinegun","smg_single_cc-by-sa","impact_metal","land_thud","alarm_loop","radio_click","checkpoint","beep","jet_interior","plane_flyby","music_intro","music_drive","music_infil","music_escape","music_final"];
+  const WANT=["engine_motorcycle_loop","engine_harley_loop","engine_loop","dirt_loop","ramp_hydraulic","explosion_large","explosion_small","cannon","machinegun","smg_single_cc-by-sa","impact_metal","land_thud","alarm_loop","radio_click","checkpoint","beep","jet_interior","plane_flyby","music_intro","music_drive","music_infil","music_escape","music_final"];
   const VARIANTS={ramp_hydraulic:["ramp_hydraulic","ramp_hydraulic_alt1","ramp_hydraulic_alt2"],explosion_large:["explosion_large","explosion_large_alt1","explosion_large_alt2"],explosion_small:["explosion_small","explosion_small_alt1","explosion_small_alt2","explosion_small_alt3"],cannon:["cannon","cannon_alt1","cannon_alt2"],machinegun:["smg_single_cc-by-sa","machinegun_alt1","machinegun_alt2","machinegun_alt3","machinegun_alt4"],impact_metal:["impact_metal","impact_metal_alt1","impact_metal_alt2","impact_metal_alt3","impact_metal_alt4","impact_metal_alt5","impact_metal_alt6"],land_thud:["land_thud","land_thud_alt1","land_thud_alt2"],radio_click:["radio_click","radio_click_alt1","radio_click_alt2"],checkpoint:["checkpoint","checkpoint_alt1","checkpoint_alt2"],beep:["beep","beep_alt1","beep_alt2","beep_alt3","beep_alt4"]};
   const STEMS=[...new Set([...WANT,...Object.values(VARIANTS).flat()])];
   const MOODS={intro:{bpm:72,roots:[0,-4,-2,-5],bass:"x.......x.......",kick:"",snare:"",hat:"",lead:0},drive:{bpm:118,roots:[0,-4,-2,-5],bass:"x.x.xx.xx.x.xx.x",kick:"x...x...x...x...",snare:"....x.......x...",hat:"..x...x...x...x.",lead:1},
@@ -18,8 +19,9 @@ export function createAudio(ui){
     nextT=AC.currentTime+.1;setInterval(sched,40);
     A.loading=(async()=>{let n=0;await Promise.all(STEMS.map(async nm=>{for(const ext of["mp3","ogg","wav","flac"]){try{const r=await fetch(`./assets/audio/${nm}.${ext}`);if(!r.ok)continue;A.SB[nm]=await AC.decodeAudioData(await r.arrayBuffer());n++;return}catch(e){}}}));
     ui.status(`audio samples found: ${n} (including variations; missing sounds use built-in synth)`);
-    if(A.SB.engine_harley_loop)loops.engine_loop=play("engine_harley_loop",0,1,true);
-    if(A.SB.engine_loop)loops.engine_support=play("engine_loop",0,1,true);
+    if(A.SB.engine_motorcycle_loop){loops.engine_loop=play("engine_motorcycle_loop",0,1,true);loops.engine_loop.kind="motorcycle"}
+    else if(A.SB.engine_harley_loop)loops.engine_loop=play("engine_harley_loop",0,1,true);
+    if(!loops.engine_loop&&A.SB.engine_loop)loops.engine_support=play("engine_loop",0,1,true);
     for(const k of["dirt_loop","jet_interior"])if(A.SB[k])loops[k]=play(k,0,1,true);
     if(alarmActive&&A.SB.alarm_loop)loops.alarm=play("alarm_loop",.2,.85,true);
     const m2=mood;mood=null;A.setMood(m2)})()};
@@ -44,7 +46,8 @@ export function createAudio(ui){
   A.alarm=on=>{alarmActive=!!on;if(!AC)return;if(on){if(!loops.alarm&&A.SB.alarm_loop)loops.alarm=play("alarm_loop",.2,.85,true)}else if(loops.alarm){const l=loops.alarm;loops.alarm=null;l.g.gain.setTargetAtTime(0,AC.currentTime,.08);try{l.s.stop(AC.currentTime+.35)}catch(e){}}};
   A.pause=on=>{if(AC)on?AC.suspend():AC.resume()};A.mute=()=>{if(A.master)A.master.gain.value=A.master.gain.value>0?0:.75};
   A.engine=(rpm,thr,speed,gnd,slip,bay,drive)=>{if(!AC)return;const t=AC.currentTime,f=rpm/60*2;
-    if(loops.engine_loop){loops.engine_loop.g.gain.setTargetAtTime(drive?.22+thr*.3:0,t,.08);loops.engine_loop.s.playbackRate.setTargetAtTime(.72+rpm/11500,t,.08)}
+    if(loops.engine_loop){const moto=loops.engine_loop.kind==="motorcycle";loops.engine_loop.g.gain.setTargetAtTime(drive?(moto?.18:.22)+thr*.28:0,t,.08);
+      loops.engine_loop.s.playbackRate.setTargetAtTime(moto?.62+clamp(rpm/9000,0,1)*.52+thr*.06:.72+rpm/11500,t,.08)}
     if(loops.engine_support){loops.engine_support.g.gain.setTargetAtTime(drive?.1+thr*.12:0,t,.08);loops.engine_support.s.playbackRate.setTargetAtTime(.65+rpm/7000,t,.08)}
     if(!loops.engine_loop&&!loops.engine_support){eng.o1.frequency.setTargetAtTime(f,t,.03);eng.o2.frequency.setTargetAtTime(f*.5,t,.03);eng.o3.frequency.setTargetAtTime(f*2,t,.03);eng.lp.frequency.setTargetAtTime(350+rpm*.35+thr*900,t,.04);eng.g.gain.setTargetAtTime(drive?.06+thr*.07:0,t,.05)}
     if(loops.dirt_loop)loops.dirt_loop.g.gain.setTargetAtTime(gnd?Math.min(speed,40)/40*.28+slip*.18:0,t,.12);

@@ -5,6 +5,10 @@ export const angLerp=(a,b,t)=>{const d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*
 export const $=id=>document.getElementById(id);
 export function roadX(z){return 70*Math.sin(z*.0042)*sm(-80,-380,z)*(1-sm(Z.fac+380,Z.fac+140,z))*(1-sm(Z.fac-60,Z.fac-260,z))}
 export const trackX=z=>roadX(z)-34;
+// The end-of-run ravine is a real canyon cut into the plateau, not a world-wide
+// height step. Keep these in sync with the raycast/mesh asset in js/canyon.js.
+export const canyonX=z=>22*Math.sin((z-Z.cliff)*.0065)+8*Math.sin((z-Z.cliff)*.017);
+export const canyonHalf=z=>86+18*sm(Z.cliff,Z.cliff-300,z)+8*Math.sin((z-Z.cliff)*.004)+4*Math.sin((z-Z.cliff)*.031)+2*Math.sin((z-Z.cliff)*.077);
 const DA=.52,DB=.74,DCA=Math.cos(DA),DSA=Math.sin(DA),DCB=Math.cos(DB),DSB=Math.sin(DB);
 const duneProfile=t=>t<.7?Math.pow(t/.7,1.25):Math.pow(1-(t-.7)/.3,1.7);
 function dunes(x,z){
@@ -19,7 +23,12 @@ export function terrain(x,z){
   const f=Math.max(1-sm(110,200,Math.max(Math.abs(x),Math.abs(z-Z.fac))),sm(Z.plateau+70,Z.plateau,z));
   h=lerp(h,8,f);h=lerp(h,PADH,1-sm(70,140,Math.max(Math.abs(x)*.6,Math.abs(z-45))));
   h+=3.5*Math.pow(clamp((-2230-z)/70,0,1),1.6);
-  return h+(-150-h)*sm(Z.cliff,Z.cliff-8,z)}
+  if(z<Z.cliff){
+    const rim=h,edge=Math.abs(x-canyonX(z));
+    const inside=1-sm(canyonHalf(z)-18,canyonHalf(z)+4,edge);
+    h=lerp(rim,-150+2.5*Math.sin(x*.06-z*.04),inside);
+  }
+  return h}
 const CONC={mu:1.05,crr:.02},ROAD={mu:.92,crr:.035},SAND={mu:.8,crr:.055},PAN={mu:.9,crr:.03};
 export function surface(x,z){
   if(Math.max(Math.abs(x),Math.abs(z-Z.fac))<100)return CONC;

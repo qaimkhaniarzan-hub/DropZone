@@ -39,15 +39,63 @@
   <button id="pRestart">RESTART FROM CHECKPOINT</button>
   <button id="pMute">MUTE / UNMUTE</button>
   <button id="pQuit">QUIT TO TITLE</button>
+  <div class="pctrl"><span>CONTROL SCHEME</span><button id="pCtrlMouse" class="ghost">MOUSE</button><button id="pCtrlKeys" class="ghost">KEYBOARD</button></div>
   <div class="pkeys"><b>W/S</b> gas / brake-reverse · <b>A/D</b> steer · <b>SPACE</b> handbrake<br><b>LMB / F</b> machine gun · <b>Q / E</b> dodge-hop · <b>C</b> camera<br><b>R</b> checkpoint · <b>M</b> mute · <b>P / ESC</b> pause</div>
 </div></div>
-<div id="title">
-  <h1>DROP ZONE</h1>
-  <p>Theme: <b>Bounce Back!</b> Reverse out of a hovering C-17, fight across the desert, pull off the Meridian heist, blow the base, and jump onto the extraction plane.</p>
-  <input id="nm" maxlength="14" placeholder="Enter your name" autocomplete="off">
-  <div><button id="bE" class="sel">EASY – 3 lives, checkpoints</button><button id="bH">HARD – 1 life, restart from the start</button></div>
-  <p><b>W</b> throttle &nbsp; <b>S</b> brake / reverse &nbsp; <b>A/D</b> steer &nbsp; <b>SPACE</b> handbrake &nbsp; <b>LMB / F</b> machine gun &nbsp; <b>Q / E</b> dodge-hop &nbsp; <b>C</b> camera &nbsp; <b>R</b> checkpoint &nbsp; <b>M</b> mute &nbsp; <b>P / ESC</b> pause<br>A red laser means a turret is locking you: it fires where you will be, so sidestep (Q/E), change speed, or get behind cover.</p>
-  <button id="go" disabled>LOADING…</button><div id="build" style="opacity:.5;font-size:12px;margin-top:6px"></div><div id="st"></div>
+<div id="intro" class="flow">
+  <video id="introVid" playsinline muted preload="auto"><source src="./assets/video/intro.mp4" type="video/mp4"></video>
+  <div class="intro-scan"></div>
+  <button id="skipIntro" class="skip">SKIP INTRO&nbsp; &#9656;</button>
+</div>
+<div id="fade"></div>
+<div id="title" class="flow hide">
+  <div class="title-inner">
+    <div class="eyebrow">MERIDIAN EXTRACTION PROTOCOL</div>
+    <h1><span>DROP</span><span>ZONE</span></h1>
+    <div class="title-rule"></div>
+    <p class="title-tag">A desert heist. A stolen core.<br>One plane out.</p>
+    <button id="titleNext" class="big" disabled>LOADING…</button>
+  </div>
+</div>
+<div id="controlsScreen" class="flow hide">
+  <div class="panel">
+    <div class="eyebrow">PRE-FLIGHT</div>
+    <h2>CHOOSE YOUR CONTROLS</h2>
+    <p class="muted">Pick how you want to drive. You can change this from the pause menu.</p>
+    <div class="control-grid">
+      <button class="control-card" data-control="mouse">
+        <span class="card-kicker">RECOMMENDED</span>
+        <b>MOUSE DRIVING</b>
+        <i class="mouse-art"><em></em></i>
+        <span>LEFT CLICK &mdash; ACCELERATE</span>
+        <span>RIGHT CLICK &mdash; BRAKE / REVERSE</span>
+        <span>MOVE MOUSE LEFT / RIGHT &mdash; STEER</span>
+        <span class="dim">F &mdash; FIRE &nbsp;·&nbsp; SPACE &mdash; HANDBRAKE</span>
+      </button>
+      <button class="control-card" data-control="keyboard">
+        <span class="card-kicker">CLASSIC</span>
+        <b>KEYBOARD + MOUSE</b>
+        <i class="keys-art"><em>W</em><em>A</em><em>S</em><em>D</em></i>
+        <span>W / S &mdash; THROTTLE / BRAKE</span>
+        <span>A / D &mdash; STEER</span>
+        <span>LMB / F &mdash; FIRE</span>
+        <span class="dim">SPACE &mdash; HANDBRAKE</span>
+      </button>
+    </div>
+    <div class="setup-row">
+      <label>CALLSIGN <input id="nm" maxlength="14" placeholder="RAPTOR" autocomplete="off"></label>
+      <div class="diff"><button id="bE" class="sel">EASY</button><button id="bH">HARD</button></div>
+    </div>
+    <div class="nav-row"><button id="ctrlBack" class="ghost">&#9664; BACK</button><button id="ctrlNext" class="big" disabled>SELECT A CONTROL SCHEME</button></div>
+    <div id="st"></div><div id="build" class="build"></div>
+  </div>
+</div>
+<div id="briefingScreen" class="flow hide">
+  <video id="briefVid" playsinline muted preload="auto"><source src="./assets/video/mission_briefing.mp4" type="video/mp4"></video>
+  <div class="brief-vignette"></div>
+  <div class="brief-top"><span>OPERATION</span><b>DROP ZONE</b><span id="briefStep">01 / 06</span></div>
+  <div class="brief-copy"><div id="briefText">Stand by for mission briefing…</div><div id="briefSub"></div></div>
+  <div class="brief-bottom"><span id="briefProgress"></span><button id="skipBrief" class="ghost">SKIP BRIEFING &nbsp;&#9656;</button></div>
 </div>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/","rapier":"./vendor/rapier/rapier.es.js"}}</script>
 <script type="module">
@@ -56,7 +104,7 @@
 // full reload: a failed module fetch is cached per document, so a reload is the
 // only way to give the import graph another chance.
 (function () {
-  const KEY = "dzBootTries", go = document.getElementById("go"), st = document.getElementById("st");
+  const KEY = "dzBootTries", st = document.getElementById("st");
   const tries = () => { try { return Number(sessionStorage.getItem(KEY) || 0); } catch (e) { return 2; } };
   window.__dzProg = Date.now();
   function fail(why) {
@@ -72,10 +120,10 @@
     try { await import("./js/main.js?" + Date.now()); } catch (e) { fail(e); }
   })();
   setInterval(() => {
-    if (window.__dzReady || window.__g || !(go && go.disabled)) return;
+    if (window.__dzReady || window.__g) return;
     if (Date.now() - (window.__dzProg || Date.now()) > 75000) fail("timeout");
   }, 10000);
-  setTimeout(() => { if (!window.__dzReady && !window.__g && go && go.disabled) fail("timeout"); }, 120000);
+  setTimeout(() => { if (!window.__dzReady && !window.__g) fail("timeout"); }, 120000);
 })();
 </script>
 </body></html>

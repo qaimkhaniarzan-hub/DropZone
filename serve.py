@@ -53,7 +53,8 @@ try:
             print(f" port {port} is busy, trying the next one...")
     if srv is None:
         raise SystemExit("Could not find a free port.")
-    url = f"http://127.0.0.1:{port}/?v={int(time.time())}"
+    query = os.environ.get("DZ_QUERY", "").strip().lstrip("?&")
+    url = f"http://127.0.0.1:{port}/?v={int(time.time())}" + (("&" + query) if query else "")
     print(f"\nGame is running. Open this address (it should open by itself):\n\n {url}\n\nKeep this window open while you play. Ctrl+C to stop.")
     threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     srv.serve_forever()
