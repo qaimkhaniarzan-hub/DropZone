@@ -425,15 +425,14 @@ $("nm").value=NAME==="Raptor"?"":NAME;
 $("bE").onclick=()=>{S.mode="easy";$("bE").className="sel";$("bH").className=""};$("bH").onclick=()=>{S.mode="hard";$("bH").className="sel";$("bE").className=""};
 $("go").onclick=async()=>{NAME=$("nm").value.trim()||"Raptor";try{localStorage.setItem("dz_name",NAME)}catch(e){}
   try{await A.init();}catch(e){console.warn(e)}$("title").style.display="none";newGame()};
-try{status("Compiling shaders…");await Promise.race([renderer.compileAsync(scene,cam),new Promise(r=>setTimeout(r,25000))]);FX.render(0)}catch(e){console.warn("precompile:",e)}
+if(!SOFT){try{Promise.race([renderer.compileAsync(scene,cam).catch(()=>{}),new Promise(r=>setTimeout(r,12000))]).then(()=>{}).catch(()=>{})}catch(e){}}
 if(SOFT)msg("⚠ HARDWARE ACCELERATION OFF","enable GPU acceleration for a playable framerate","bad",9000);
 globalThis.__dzReady=true;try{sessionStorage.removeItem("dzBootTries")}catch(e){}
 $("go").disabled=false;$("go").textContent="▶ START";
 $("pResume").onclick=togglePause;$("pRestart").onclick=()=>{togglePause();if(S.cp&&S.mode==="easy"&&playing())respawn();else newGame()};$("pMute").onclick=()=>A.mute();$("pQuit").onclick=()=>location.reload();
 placeInBay();
 if(r&&r.root)r.root.traverse(o=>{o.userData.dzNoCull=true});[PA,PB].forEach(g=>g.traverse(o=>{o.userData.dzNoCull=true}));
-try{status("Dressing the desert…");await Promise.race([(await import("./props.js")).decorate({THREE,scene,W,status}),new Promise((_,rj)=>setTimeout(()=>rj(new Error("decorate timeout")),25000))])}catch(e){console.warn("props:",e)}
-try{W.buildCull(scene)}catch(e){console.warn("cull:",e)}
+(function dress(){try{status("Dressing the desert…");import("./props.js").then(P=>P.decorate({THREE,scene,W,status})).then(()=>{try{W.buildCull(scene)}catch(e){console.warn("cull:",e)}},e=>{console.warn("props:",e);try{W.buildCull(scene)}catch(e2){}})}catch(e){console.warn("props:",e);try{W.buildCull(scene)}catch(e2){}}})();
 HUD.init();globalThis.__g={S,sim,body,En,W,PA,PB,FB,PL,p,v,world,newGame,respawn,terrain,Z,keys,A,FX,cam,inp,T,H,roadX};
 const editor=createEditor(THREE,{scene,cam,renderer,world,getPhase:()=>S.phase,getPaused:()=>S.paused,setPaused:on=>{if(S.paused!==on)togglePause()}});globalThis.__dzEditor=editor;
 if(location.search.includes("auto")||location.search.includes("perf")){setTimeout(async()=>{try{await A.init()}catch(e){}try{const t=$("title");if(t)t.style.display="none";newGame()}catch(e){document.title="AUTOFAIL "+e.message}},500)}

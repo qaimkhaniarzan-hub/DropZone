@@ -60,8 +60,9 @@
   const tries = () => Number(sessionStorage.getItem(KEY) || 0);
   function fail(why) {
     console.error("boot failed:", why);
+    if (window.__dzReady) { st.textContent = "Ready. " + (why && why.message ? why.message : ""); return; }
     const n = tries();
-    if (n >= 2) { st.textContent = "Could not load the game. Please refresh the page."; return; }
+    if (n >= 1) { st.textContent = "Could not load the game: " + (why && why.message ? why.message : String(why)); st.style.color = "#ffb0a0"; return; }
     try { sessionStorage.setItem(KEY, String(n + 1)); } catch (e) {}
     st.textContent = "reloading…";
     setTimeout(() => location.reload(), 500);
@@ -69,7 +70,7 @@
   (async () => {
     try { await import("./js/main.js?" + Date.now()); } catch (e) { fail(e); }
   })();
-  setTimeout(() => { if (!window.__dzReady && !window.__g && go && go.disabled) fail("timeout"); }, 40000);
+  setTimeout(() => { if (!window.__dzReady && !window.__g && go && go.disabled) fail("timeout"); }, 120000);
 })();
 </script>
 </body></html>
