@@ -435,7 +435,7 @@ globalThis.__dzReady=true;try{sessionStorage.removeItem("dzBootTries")}catch(e){
 try{$("go").disabled=false;$("go").textContent="▶ START";}catch(e){FATAL(e)}
 try{$("pResume").onclick=togglePause;$("pRestart").onclick=()=>{togglePause();if(S.cp&&S.mode==="easy"&&playing())respawn();else newGame()};$("pMute").onclick=()=>A.mute();$("pQuit").onclick=()=>location.reload();}catch(e){FATAL(e)}
 try{placeInBay();}catch(e){FATAL(e)}
-try{if(r&&r.root)r.root.traverse(o=>{o.userData.dzNoCull=true});[PA,PB].forEach(g=>g.traverse(o=>{o.userData.dzNoCull=true}));}catch(e){FATAL(e)}
+try{if(car)car.traverse(o=>{o.userData.dzNoCull=true});[PA,PB].forEach(g=>g.traverse(o=>{o.userData.dzNoCull=true}));}catch(e){FATAL(e)}
 (function dress(){try{status("Dressing the desert…");import("./props.js").then(P=>P.decorate({THREE,scene,W,status})).then(()=>{try{W.buildCull(scene)}catch(e){console.warn("cull:",e)}},e=>{console.warn("props:",e);try{W.buildCull(scene)}catch(e2){}})}catch(e){console.warn("props:",e);try{W.buildCull(scene)}catch(e2){}}})();
 try{HUD.init();}catch(e){FATAL(e)}globalThis.__g={S,sim,body,En,W,PA,PB,FB,PL,p,v,world,newGame,respawn,terrain,Z,keys,A,FX,cam,inp,T,H,roadX};
 let editor;try{editor=createEditor(THREE,{scene,cam,renderer,world,getPhase:()=>S.phase,getPaused:()=>S.paused,setPaused:on=>{if(S.paused!==on)togglePause()}});globalThis.__dzEditor=editor}catch(e){FATAL(e);editor={active:false,update(){}}}
@@ -454,6 +454,7 @@ if(PERF){PERF.a+=rawMs;PERF.n++;PERF.t+=rawMs;if(PERF.t>1000){const ri=renderer.
   const hs=PL.speed,spdK=clamp((hs-11)/30,0,1),airK=S.fin?clamp(S.finT*1.5,0,1):0;
   FX.u.blur=lerp(FX.u.blur,playing()&&S.camMode!==2?Math.min(1,spdK*.9+airK*.2):0,Math.min(1,rdt*4));FX.u.flash=Math.max(0,FX.u.flash-rdt*1.6);
   FX.u.ca=.0005+Math.min(hs,60)*.00001+S.shake*.001;FX.render(rdt);if(revealPending){const t=$("title");if(t)t.style.display="none";revealPending=false}
+  if(!FX._pxTest&&S.phase==="TITLE"&&FX.tier>0&&S.t>1.2){FX._pxTest=1;try{const gl=renderer.getContext();renderer.setRenderTarget(null);const W0=renderer.domElement.width,H0=renderer.domElement.height,px=new Uint8Array(4);let lit=0;for(const f of[[.5,.55],[.3,.7],[.7,.4],[.5,.9]]){gl.readPixels((f[0]*W0)|0,(f[1]*H0)|0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(px[0]+px[1]+px[2]>12)lit++}if(lit===0){console.warn("postFX produced a black frame -> tier 0");FX.locked=true;FX.applyTier(0)}}catch(e){}}
 FX.tick(rdt);
 if(STATS){ST.a+=rawMs;ST.n++;ST.t+=rawMs;if(ST.t>500){const ri=renderer.info,av=ST.a/ST.n;$("stats").textContent=(1000/av).toFixed(0)+" fps · "+av.toFixed(1)+" ms · tier "+FX.tier+"\n"+ri.render.calls+" calls · "+(ri.render.triangles/1e3).toFixed(0)+"k tris"+(SOFT?"\n⚠ SOFTWARE RENDERER":"");ST.a=0;ST.n=0;ST.t=0}}}
 const frame=(now)=>{requestAnimationFrame(frame);try{frameStep(now)}catch(e){FATAL(e)}};

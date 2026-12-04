@@ -36,7 +36,7 @@ export async function initFX(ctx){
     t2=tex((g,s)=>{g.strokeStyle="rgba(255,190,110,.6)";g.lineWidth=3;g.beginPath();g.arc(s/2,s/2,s*.4,0,6.28);g.stroke()},128);
     lf.addElement(new LensflareElement(t1,420,0,new THREE.Color(1,.85,.6)));lf.addElement(new LensflareElement(t2,90,.45));lf.addElement(new LensflareElement(t2,160,.7,new THREE.Color(.6,.8,1)));lf.addElement(new LensflareElement(t1,50,1));ctx.sunLight.add(lf)}catch(e){}
   FX.post=null;FX.u={blur:0,fade:0,flash:0,vig:.34,grain:.02,ca:.0006,sat:1.25,dof:0,focus:24};
-FX.tier=2;FX.fps=60;
+FX.tier=1;FX.fps=60;
   if(!ctx.headless){try{
     const [{EffectComposer},{RenderPass},{UnrealBloomPass},{ShaderPass},{OutputPass},{GTAOPass},{BokehPass}]=await Promise.all(["three/addons/postprocessing/EffectComposer.js","three/addons/postprocessing/RenderPass.js","three/addons/postprocessing/UnrealBloomPass.js","three/addons/postprocessing/ShaderPass.js","three/addons/postprocessing/OutputPass.js","three/addons/postprocessing/GTAOPass.js","three/addons/postprocessing/BokehPass.js"].map(u=>import(u)));
     const size=renderer.getSize(new THREE.Vector2()),DPR=Math.min(devicePixelRatio,1.0);
@@ -63,7 +63,7 @@ FX.applyTier=t=>{if(FX.locked)t=0;t=Math.max(0,Math.min(2,t|0));if(t===FX.tier&&
  renderer.shadowMap.enabled=t>=1;if(FX.onTier)FX.onTier(t)};
 FX.applyTier(FX.tier);
 FX.resize2=()=>{const d=Math.min(devicePixelRatio,FX.tier===0?.6:FX.tier===1?.85:1);if(FX.post)FX.post.comp.setSize(Math.round(innerWidth*d),Math.round(innerHeight*d));FX.resize()};addEventListener("resize",FX.resize2)}catch(e){console.warn("post-processing disabled:",e)}}
-FX.render=(dt)=>{if(FX.post&&FX.tier>0){const u=FX.u,g=FX.post.grade.uniforms;g.time.value=(g.time.value+dt)%100;g.blur.value=u.blur;g.fade.value=u.fade;g.flash.value=u.flash;g.vig.value=u.vig;g.grain.value=u.grain;g.ca.value=u.ca;g.sat.value=u.sat;FX.post.bloom.enabled=FX.tier>=2;FX.post.comp.render(dt)}else renderer.render(scene,cam)};
+FX.render=(dt)=>{try{if(FX.post&&FX.tier>0){const u=FX.u,g=FX.post.grade.uniforms;g.time.value=(g.time.value+dt)%100;g.blur.value=u.blur;g.fade.value=u.fade;g.flash.value=u.flash;g.vig.value=u.vig;g.grain.value=u.grain;g.ca.value=u.ca;g.sat.value=u.sat;FX.post.bloom.enabled=FX.tier>=2;FX.post.comp.render(dt)}else renderer.render(scene,cam)}catch(e){FX.locked=true;FX.tier=0;try{renderer.render(scene,cam)}catch(_){}}};
 FX.setFocus=pt=>{if(pt)FX.u.focus=Math.max(1,cam.position.distanceTo(pt))};
 FX.tick=(dt)=>{if(!(dt>0))return;FX._a=(FX._a||0)+dt;FX._n=(FX._n||0)+1;FX._cd=Math.max(0,(FX._cd||0)-dt);if(FX._a<1)return;const ms=1000*FX._a/FX._n;FX.fps=1000/ms;FX._a=0;FX._n=0;if(FX._cd>0||FX.locked)return;let t=FX.tier;if(ms>72)t=0;else if(ms>36)t=Math.min(t,1);else if(ms<19)t=Math.min(2,t+1);else if(ms<26&&t===0)t=1;if(t!==FX.tier){FX.applyTier(t);FX._cd=4}if(FX.tier===0&&ms>110&&!FX._panic){FX._panic=true;const d=Math.min(devicePixelRatio,.45);renderer.setPixelRatio(d);if(FX.post)FX.post.comp.setSize(Math.round(innerWidth*d),Math.round(innerHeight*d))}};
   return FX}
