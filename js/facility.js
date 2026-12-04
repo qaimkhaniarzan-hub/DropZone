@@ -227,8 +227,8 @@ export async function dressFacility(ctx, W){
     solid(.4, 2.6, .4, -12, B + 2.6, F + 97);
   }
   if(M.windsock){
-    put(M.windsock, 26, F + 112, .4);
-    solid(.14, 3, .14, 26, ground(26, F + 112) + 3, F + 112);
+    put(M.windsock, 30, F + 100, .4);
+    solid(.14, 3, .14, 30, ground(30, F + 100) + 3, F + 100);
   }
 
   // Small yard clutter, batched per material across every copy (no colliders: it is meant to be driven over).
