@@ -11,6 +11,8 @@ export function buildWorld(ctx){
   const solid=(hx,hy,hz,x,y,z,fr=.5)=>world.createCollider(RAPIER.ColliderDesc.cuboid(hx,hy,hz).setTranslation(x,y,z).setFriction(fr));
   const wall=(w,h,d,c,x,y,z,vis=true)=>{if(vis)box(w,h,d,c,x,y,z);W.obs.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});solid(w/2,h/2,d/2,x,y,z)};
   const canvasTex=(w,h,fn,rx=1,ry=1)=>{const c=document.createElement("canvas");c.width=w;c.height=h;fn(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;return t};
+  const aniso=Math.min(8,ctx.renderer?.capabilities?.getMaxAnisotropy?.()||1);
+  const capTex=t=>{const im=t.image;if(im&&im.width>2048){const c=document.createElement("canvas");c.width=c.height=2048;c.getContext("2d").drawImage(im,0,0,2048,2048);t.image=c;t.needsUpdate=true}};
   {const X0=-1400,X1=1400,Z0=-2700,Z1=400,C=5,nx=(X1-X0)/C,nz=(Z1-Z0)/C,h=new Float32Array((nx+1)*(nz+1));
    for(let i=0;i<=nz;i++)for(let j=0;j<=nx;j++)h[i+j*(nz+1)]=terrain(X0+j*C,Z0+i*C);
    world.createCollider(RAPIER.ColliderDesc.heightfield(nz,nx,h,{x:X1-X0,y:1,z:Z1-Z0}).setTranslation((X0+X1)/2,0,(Z0+Z1)/2).setFriction(1));
@@ -24,19 +26,22 @@ export function buildWorld(ctx){
    for(let i=0;i<P.count;i++){
     const x=P.getX(i),z=P.getZ(i),h=P.getY(i),ndl=clamp(N.getX(i)*SX+N.getY(i)*SY+N.getZ(i)*SZ,0,1),k=sm(0,.6,ndl),
      n=.5+.5*Math.sin(x*.07+z*.05)*Math.sin(z*.031-x*.02),n2=.5+.5*Math.sin(x*.31+z*.23);
-    let c=[lerp(.5,1,k)-.05*n+.03*n2,lerp(.36,.7,k)-.05*n+.015*n2,lerp(.44,.38,k)-.04*n];
-   const slv=1-N.getY(i);if(slv>.16){const rk=sm(.16,.6,slv)*.85;c=[lerp(c[0],.34,rk),lerp(c[1],.31,rk),lerp(c[2],.28,rk)]}
-    const rd=Math.abs(x-roadX(z));if(rd<9)c=c.map((v,j)=>lerp([.42,.35,.28][j],v,sm(6,9,rd)));
-    if(h<-20)c=[.38,.22,.16];else if(Math.max(Math.abs(x),Math.abs(z-Z.fac))<100)c=[.46,.45,.43];else if(z<Z.plateau+60&&z>Z.cliff)c=c.map((v,j)=>lerp(v,[.62,.5,.38][j],.6));
+    let c=[lerp(.76,1,k)-.025*n+.015*n2,lerp(.66,.95,k)-.025*n+.01*n2,lerp(.58,.88,k)-.02*n];
+   const slv=1-N.getY(i);if(slv>.16){const rk=sm(.16,.6,slv)*.7;c=[lerp(c[0],.52,rk),lerp(c[1],.49,rk),lerp(c[2],.45,rk)]}
+    const rd=Math.abs(x-roadX(z));if(rd<9)c=c.map((v,j)=>lerp([.58,.54,.48][j],v,sm(6,9,rd)));
+    if(h<-20)c=[.62,.48,.38];else if(Math.max(Math.abs(x),Math.abs(z-Z.fac))<100)c=[.8,.79,.76];else if(z<Z.plateau+60&&z>Z.cliff)c=c.map((v,j)=>lerp(v,[.9,.82,.72][j],.55));
     C.set(c.map(v=>clamp(v,0,1)),i*3)}
    geo.setAttribute("color",new THREE.BufferAttribute(C,3));
-   const tex=canvasTex(512,512,(g,w,h)=>{
-     g.fillStyle="#d9d3c6";g.fillRect(0,0,w,h);
-     for(let i=0;i<170;i++){const x=Math.random()*w,y=Math.random()*h,r=10+Math.random()*54,v=196+Math.random()*59|0,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${v},${v-3},${v-9},.4)`);gr.addColorStop(1,`rgba(${v},${v-3},${v-9},0)`);g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
-     for(let i=0;i<12000;i++){const v=180+Math.random()*70|0,s=1+Math.random()*1.6;g.fillStyle=`rgba(${v},${v},${v},${(.05+Math.random()*.16).toFixed(3)})`;g.fillRect(Math.random()*w,Math.random()*h,s,s)}
-   },700,700);
-   const uv=new THREE.BufferAttribute(new Float32Array(P.count*2),2);for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)/10,P.getZ(i)/10);geo.setAttribute("uv",uv);tex.repeat.set(1,1);
-   const g=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,map:tex,bumpMap:tex,bumpScale:.45,roughness:.96,metalness:0}));g.receiveShadow=true;scene.add(g);W.ground=g}
+   const uv=new THREE.BufferAttribute(new Float32Array(P.count*2),2);for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)/4,P.getZ(i)/4);geo.setAttribute("uv",uv);
+   const gm=new THREE.MeshStandardMaterial({vertexColors:true,color:0xcbb087,roughness:.82,metalness:0,envMapIntensity:1.25});
+   gm.normalScale.set(.9,.9);
+   const g=new THREE.Mesh(geo,gm);g.receiveShadow=true;scene.add(g);W.ground=g;
+   const tl=new THREE.TextureLoader();
+   const pbr=(url,srgb,slot,slot2)=>{const t=tl.load(url,()=>{capTex(t);gm[slot]=t;if(slot2)gm[slot2]=t;if(slot==="map")gm.color.set(0xffffff);gm.needsUpdate=true},undefined,()=>console.warn("Terrain texture missing:",url));
+     t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;return t};
+   pbr("assets/textures/terrain/sand_albedo.jpg",true,"map");
+   pbr("assets/textures/terrain/sand_normal.jpg",false,"normalMap");
+   pbr("assets/textures/terrain/sand_orm.jpg",false,"roughnessMap","metalnessMap")}
   const ok=(x,z,m=14)=>Math.abs(x-roadX(z))>m&&Math.max(Math.abs(x),Math.abs(z-Z.fac))>115&&Math.hypot(x*.6,z-45)>85&&z>Z.cliff+20&&!(z<-240&&z>-1345&&Math.abs(x-trackX(z))<14);
   {const rg=new THREE.IcosahedronGeometry(1,1),pos=rg.attributes.position;for(let i=0;i<pos.count;i++)pos.setXYZ(i,pos.getX(i)*(1+.25*Math.sin(i*12.9)),pos.getY(i)*.7,pos.getZ(i)*(1+.2*Math.cos(i*7.1)));rg.computeVertexNormals();
    const N=520,im=new THREE.InstancedMesh(rg,mat(0x8a735a,{roughness:1}),N),d=new THREE.Object3D();let k=0,col=new THREE.Color();
@@ -50,18 +55,21 @@ export function buildWorld(ctx){
    const pg=new THREE.BoxGeometry(.35,9,.35),ag=new THREE.BoxGeometry(3,.25,.25),pm=mat(0x4a3b2a),pl=[],ar=[];
    for(const[z0,z1]of[[60,-1300],[-1720,-2200]])for(let z=z0;z>z1;z-=65){const x=roadX(z)+11,y=terrain(x,z);pl.push([x,y,z])}
    const pI=new THREE.InstancedMesh(pg,pm,pl.length),aI=new THREE.InstancedMesh(ag,pm,pl.length);pl.forEach((p,i)=>{d.position.set(p[0],p[1]+4.3,p[2]);d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();pI.setMatrixAt(i,d.matrix);d.position.y+=4;d.updateMatrix();aI.setMatrixAt(i,d.matrix)});
-   pI.castShadow=aI.castShadow=true;scene.add(pI,aI)}
-  {const rt=canvasTex(128,256,(g,w,h)=>{
-     g.fillStyle="#2a2b2f";g.fillRect(0,0,w,h);
-     for(let i=0;i<3500;i++){const v=30+Math.random()*28|0;g.fillStyle=`rgb(${v},${v},${v+2})`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}
-     g.fillStyle="#f2f2f2";g.fillRect(w*.035,0,w*.03,h);g.fillRect(w*.935,0,w*.03,h);
-     g.fillStyle="#f0c020";g.fillRect(w*.485,0,w*.03,h*.5)},1,1);
+   pI.castShadow=aI.castShadow=true;scene.add(pI,aI);W.instPoles=[pI,aI]}
+  {const roadM=new THREE.MeshStandardMaterial({color:0x5c5a55,roughness:.86,metalness:0,envMapIntensity:.45,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+   roadM.normalScale.set(.7,.7);
+   const tl=new THREE.TextureLoader();
+   const pbr=(url,srgb,slot)=>{const t=tl.load(url,()=>{capTex(t);roadM[slot]=t;if(slot==="map")roadM.color.set(0xffffff);roadM.needsUpdate=true},undefined,()=>console.warn("Road texture missing:",url));
+     t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,2);t.anisotropy=aniso;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;return t};
+   pbr("assets/textures/terrain/asphalt_road_albedo.jpg",true,"map");
+   pbr("assets/textures/terrain/asphalt_road_normal.jpg",false,"normalMap");
+   pbr("assets/textures/terrain/asphalt_road_orm.jpg",false,"roughnessMap");
    const ribbon=(z0,z1)=>{
      const st=3,n=Math.ceil((z0-z1)/st),lat=8,hw=7.5,pos=[],uv=[],idx=[];
      for(let i=0;i<=n;i++){const z=z0-i*st,cx=roadX(z);for(let j=0;j<=lat;j++){const x=cx-hw+2*hw*j/lat;pos.push(x,terrain(x,z)+.12,z);uv.push(j/lat,i*st/16)}}
      for(let i=0;i<n;i++)for(let j=0;j<lat;j++){const a=i*(lat+1)+j,b=a+1,c=a+lat+1,d=c+1;idx.push(a,b,c,b,d,c)}
      const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-     const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:rt,roughness:.9,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.receiveShadow=true;scene.add(m)};
+     const m=new THREE.Mesh(g,roadM);m.receiveShadow=true;scene.add(m)};
    ribbon(60,Z.fac+104);ribbon(Z.fac-104,Z.cliff+30);
    const mk=new THREE.InstancedMesh(new THREE.BoxGeometry(.22,1,.22),new THREE.MeshStandardMaterial({color:0xf4f4f0,emissive:0xff9a30,emissiveIntensity:.8,roughness:.6}),400),dm=new THREE.Object3D();let k=0;
    for(const[z0,z1]of[[60,Z.fac+104],[Z.fac-104,Z.cliff+30]])for(let z=z0;z>z1&&k<398;z-=20)for(const sd of[-1,1]){const x=roadX(z)+sd*8.6;dm.position.set(x,terrain(x,z)+.5,z);dm.updateMatrix();mk.setMatrixAt(k++,dm.matrix)}

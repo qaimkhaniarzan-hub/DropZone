@@ -60,7 +60,7 @@ export async function decorate(ctx){const {THREE,scene,W,status}=ctx,base="asset
    for(let i=0;i<poses.length&&list.length<60;i+=Math.max(1,Math.round(poses.length/60))){const p=poses[i],y=yAt(p.x,p.z);if(y==null)continue;list.push({x:p.x,y:y-.05,z:p.z,ry:R()*6.28,s:(p.s||1)*1.05})}}
   else if(d.k==="drum"){for(const p of W.drumPoses||[]){const y=yAt(p.x,p.z);if(y==null)continue;list.push({x:p.x,y:y+.02,z:p.z,ry:R()*6.28,s:1})}}
   else if(d.k==="wreckC"||d.k==="wreckT"){const arr=W.wreckPoses||[];for(let i=0;i<arr.length;i++){const p=arr[i];if((i%2===0)!==(d.k==="wreckC"))continue;const y=yAt(p.x,p.z);if(y==null)continue;list.push({x:p.x,y:y+.02,z:p.z,ry:p.rot,s:1})}}
-  else if(d.k==="pole"){for(let z=-260;z>-2300;z-=165){const x=roadX(z)+14.2;if(!clear(x,z,12))continue;const y=yAt(x,z);if(y==null)continue;list.push({x,y,z,ry:R()*6.28,s:1})}}
+  else if(d.k==="pole"){for(let z=-260;z>-2300;z-=82){const x=roadX(z)+14.2;if(!clear(x,z,12))continue;const y=yAt(x,z);if(y==null)continue;list.push({x,y,z,ry:R()*6.28,s:1})}}
   else if(d.k==="signStop"||d.k==="signSpeed"||d.k==="signMer"){const spots=[[-120,"signStop"],[-480,"signSpeed"],[-820,"signMer"],[-1210,"signSpeed"],[-1660,"signMer"],[-2050,"signStop"]];
    for(const[z,k]of spots)if(k===d.k){const x=roadX(z)+10.5;const y=yAt(x,z);if(y!=null)list.push({x,y,z,ry:-.5,s:1})}}
   else if(d.k==="pump"){for(const[px,pz]of[[-286,-1650],[248,-830]]){const y=yAt(px,pz);if(y!=null&&clear(px,pz,30))list.push({x:px,y,z:pz,ry:R()*6.28,s:1})}}
@@ -77,5 +77,6 @@ export async function decorate(ctx){const {THREE,scene,W,status}=ctx,base="asset
  if(P.saguaro&&W.instPlants)for(const m of W.instPlants)m.visible=false;
  if(P.mesaL||P.mesaS||P.butte){if(W.instMesas)W.instMesas.visible=false}
  if(P.drum&&W.instDrums)W.instDrums.visible=false;
+ if(P.pole&&W.instPoles)for(const m of W.instPoles)m.visible=false;
  if(P.wreckC||P.wreckT)for(const g of W.procWrecks||[])g.visible=false;
  console.log("desert dressing:",JSON.stringify(P));return P}
