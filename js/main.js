@@ -13,6 +13,9 @@ function banner(t){const d=document.createElement("pre");d.style.cssText="positi
 addEventListener("error",e=>banner("Script error: "+e.message+" ("+(e.filename||"").split("/").pop()+":"+e.lineno+")"));addEventListener("unhandledrejection",e=>banner("Error: "+(e.reason&&e.reason.stack||e.reason)));
 $("build").textContent="build "+BUILD;document.title="DROP ZONE – "+BUILD;
 const status=t=>{$("st").textContent+="\n"+t;window.__dzProg=Date.now()};
+let FATALED=false;function FATAL(e){try{const s=(e&&e.stack)||(e&&e.message)||String(e);console.error("DZ FATAL:",e);if(FATALED)return;FATALED=true;const d=document.createElement("div");d.id="fatal";d.style.cssText="position:fixed;left:8px;bottom:8px;right:8px;max-height:46vh;overflow:auto;z-index:99999;background:rgba(40,2,0,.94);color:#ffc0b0;border:2px solid #ff5a3a;padding:10px 12px;font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre-wrap;border-radius:6px";d.textContent="DROP ZONE ERROR (send me this text)\n"+String(s).slice(0,1800);document.body.appendChild(d)}catch(_){}}globalThis.__dzFatal=FATAL;
+addEventListener("error",ev=>FATAL(ev.error||ev.message||ev));
+addEventListener("unhandledrejection",ev=>FATAL(ev.reason||"promise rejected"));
 let THREE,GLTFLoader,Sky,RAPIER,cloneModel;
 try{THREE=await import("three");({GLTFLoader}=await import("three/addons/loaders/GLTFLoader.js"));({Sky}=await import("three/addons/objects/Sky.js"));({clone:cloneModel}=await import("three/addons/utils/SkeletonUtils.js"));RAPIER=(await import("rapier")).default;await RAPIER.init(new URL("./vendor/rapier/rapier_wasm3d_bg.wasm",location.href))}
 catch(e){banner("Could not load local game libraries:\n"+e);throw e}
@@ -23,6 +26,7 @@ const renderer=new THREE.WebGLRenderer({canvas:$("gl"),antialias:true,powerPrefe
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.0));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const SOFT=(()=>{try{const gl=renderer.getContext(),ex=gl.getExtension("WEBGL_debug_renderer_info"),n=ex?String(gl.getParameter(ex.UNMASKED_RENDERER_WEBGL)):"";return /swiftshader|llvmpipe|software|basic render|microsoft basic/i.test(n)}catch(e){return false}})();
 if(SOFT){renderer.shadowMap.enabled=false;renderer.setPixelRatio(Math.min(devicePixelRatio,.6))}
+renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();FATAL("WebGL context lost \u2014 the GPU driver reset. Close other GPU-heavy tabs/apps and press F5.")});
 renderer.toneMapping=THREE.ACESFilmicToneMapping;const EXPO=.58;renderer.toneMappingExposure=EXPO;
 const vig=document.createElement("div");vig.id="vig";vig.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at 50% 44%,rgba(0,0,0,0) 40%,rgba(46,22,8,.14) 70%,rgba(10,5,2,.5) 100%)";document.body.appendChild(vig);
 const grade=document.createElement("div");grade.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:3;mix-blend-mode:overlay;background:linear-gradient(180deg,rgba(255,176,92,.16) 0%,rgba(255,150,80,.05) 32%,rgba(0,0,0,0) 52%,rgba(38,86,180,.10) 100%)";document.body.appendChild(grade);
@@ -40,8 +44,8 @@ const world=new RAPIER.World({x:0,y:-9.81,z:0});world.timestep=FIX;try{world.int
 const ctx={THREE,RAPIER,world,scene,renderer,cam,headless:HEADLESS,sunLight:sun,sunDir};
 const A=createAudio({status});ctx.A=A;
 const FX=await initFX(ctx);ctx.FX=FX;
-if(SOFT){FX.locked=true;FX.applyTier(0)}
-let STATS=location.search.includes("stats");if(STATS)document.body.classList.add("stats");
+if(SOFT||location.search.includes("nofx")){FX.locked=true;FX.applyTier(0)}
+let STATS=location.search.includes("stats"),revealPending=false;if(STATS)document.body.classList.add("stats");
 addEventListener("keydown",e=>{if(e.code==="F3"){STATS=!STATS;document.body.classList.toggle("stats",STATS);renderer.info.autoReset=!STATS}});
 const ST={a:0,n:0,t:0};renderer.info.autoReset=!STATS;
 const W=buildWorld(ctx);ctx.W=W;ctx.cloneModel=cloneModel;const H=createHeist(ctx,W),T=createTrain(ctx,W);
@@ -424,21 +428,21 @@ const XV=new V3();
 $("nm").value=NAME==="Raptor"?"":NAME;
 $("bE").onclick=()=>{S.mode="easy";$("bE").className="sel";$("bH").className=""};$("bH").onclick=()=>{S.mode="hard";$("bH").className="sel";$("bE").className=""};
 $("go").onclick=async()=>{NAME=$("nm").value.trim()||"Raptor";try{localStorage.setItem("dz_name",NAME)}catch(e){}
-  try{await A.init();}catch(e){console.warn(e)}$("title").style.display="none";newGame()};
+  try{await A.init();}catch(e){console.warn(e)}newGame();revealPending=true};
 if(!SOFT){try{Promise.race([renderer.compileAsync(scene,cam).catch(()=>{}),new Promise(r=>setTimeout(r,12000))]).then(()=>{}).catch(()=>{})}catch(e){}}
 if(SOFT)msg("⚠ HARDWARE ACCELERATION OFF","enable GPU acceleration for a playable framerate","bad",9000);
 globalThis.__dzReady=true;try{sessionStorage.removeItem("dzBootTries")}catch(e){}
-$("go").disabled=false;$("go").textContent="▶ START";
-$("pResume").onclick=togglePause;$("pRestart").onclick=()=>{togglePause();if(S.cp&&S.mode==="easy"&&playing())respawn();else newGame()};$("pMute").onclick=()=>A.mute();$("pQuit").onclick=()=>location.reload();
-placeInBay();
-if(r&&r.root)r.root.traverse(o=>{o.userData.dzNoCull=true});[PA,PB].forEach(g=>g.traverse(o=>{o.userData.dzNoCull=true}));
+try{$("go").disabled=false;$("go").textContent="▶ START";}catch(e){FATAL(e)}
+try{$("pResume").onclick=togglePause;$("pRestart").onclick=()=>{togglePause();if(S.cp&&S.mode==="easy"&&playing())respawn();else newGame()};$("pMute").onclick=()=>A.mute();$("pQuit").onclick=()=>location.reload();}catch(e){FATAL(e)}
+try{placeInBay();}catch(e){FATAL(e)}
+try{if(r&&r.root)r.root.traverse(o=>{o.userData.dzNoCull=true});[PA,PB].forEach(g=>g.traverse(o=>{o.userData.dzNoCull=true}));}catch(e){FATAL(e)}
 (function dress(){try{status("Dressing the desert…");import("./props.js").then(P=>P.decorate({THREE,scene,W,status})).then(()=>{try{W.buildCull(scene)}catch(e){console.warn("cull:",e)}},e=>{console.warn("props:",e);try{W.buildCull(scene)}catch(e2){}})}catch(e){console.warn("props:",e);try{W.buildCull(scene)}catch(e2){}}})();
-HUD.init();globalThis.__g={S,sim,body,En,W,PA,PB,FB,PL,p,v,world,newGame,respawn,terrain,Z,keys,A,FX,cam,inp,T,H,roadX};
-const editor=createEditor(THREE,{scene,cam,renderer,world,getPhase:()=>S.phase,getPaused:()=>S.paused,setPaused:on=>{if(S.paused!==on)togglePause()}});globalThis.__dzEditor=editor;
-if(location.search.includes("auto")||location.search.includes("perf")){setTimeout(async()=>{try{await A.init()}catch(e){}try{const t=$("title");if(t)t.style.display="none";newGame()}catch(e){document.title="AUTOFAIL "+e.message}},500)}
+try{HUD.init();}catch(e){FATAL(e)}globalThis.__g={S,sim,body,En,W,PA,PB,FB,PL,p,v,world,newGame,respawn,terrain,Z,keys,A,FX,cam,inp,T,H,roadX};
+let editor;try{editor=createEditor(THREE,{scene,cam,renderer,world,getPhase:()=>S.phase,getPaused:()=>S.paused,setPaused:on=>{if(S.paused!==on)togglePause()}});globalThis.__dzEditor=editor}catch(e){FATAL(e);editor={active:false,update(){}}}
+if(location.search.includes("auto")||location.search.includes("perf")){setTimeout(async()=>{try{await A.init()}catch(e){}try{newGame();revealPending=true}catch(e){document.title="AUTOFAIL "+e.message}},500)}
 let last=null;
 const PERF=location.search.includes("perf")?{a:0,n:0,t:0}:null;
-function frame(now){requestAnimationFrame(frame);if(last===null)last=now;const rawMs=now-last,rdt=Math.min(.05,rawMs/1000);last=now;
+function frameStep(now){if(last===null)last=now;const rawMs=now-last,rdt=Math.min(.05,rawMs/1000);last=now;
 if(STATS)renderer.info.reset();
 if(PERF){PERF.a+=rawMs;PERF.n++;PERF.t+=rawMs;if(PERF.t>1000){const ri=renderer.info.render;document.title=`DZ ${(PERF.a/PERF.n)|0}ms ${(1000/(PERF.a/PERF.n))|0}fps calls ${ri.calls} tris ${(ri.triangles/1000)|0}k`;PERF.a=0;PERF.n=0;PERF.t=0}}
   if(S.paused){editor.update();FX.render(0);return}
@@ -449,7 +453,8 @@ if(PERF){PERF.a+=rawMs;PERF.n++;PERF.t+=rawMs;if(PERF.t>1000){const ri=renderer.
   if(S.phase!=="TITLE"){radar();hud(rdt)}
   const hs=PL.speed,spdK=clamp((hs-11)/30,0,1),airK=S.fin?clamp(S.finT*1.5,0,1):0;
   FX.u.blur=lerp(FX.u.blur,playing()&&S.camMode!==2?Math.min(1,spdK*.9+airK*.2):0,Math.min(1,rdt*4));FX.u.flash=Math.max(0,FX.u.flash-rdt*1.6);
-  FX.u.ca=.0005+Math.min(hs,60)*.00001+S.shake*.001;FX.render(rdt);
+  FX.u.ca=.0005+Math.min(hs,60)*.00001+S.shake*.001;FX.render(rdt);if(revealPending){const t=$("title");if(t)t.style.display="none";revealPending=false}
 FX.tick(rdt);
 if(STATS){ST.a+=rawMs;ST.n++;ST.t+=rawMs;if(ST.t>500){const ri=renderer.info,av=ST.a/ST.n;$("stats").textContent=(1000/av).toFixed(0)+" fps · "+av.toFixed(1)+" ms · tier "+FX.tier+"\n"+ri.render.calls+" calls · "+(ri.render.triangles/1e3).toFixed(0)+"k tris"+(SOFT?"\n⚠ SOFTWARE RENDERER":"");ST.a=0;ST.n=0;ST.t=0}}}
+const frame=(now)=>{requestAnimationFrame(frame);try{frameStep(now)}catch(e){FATAL(e)}};
 requestAnimationFrame(frame);
