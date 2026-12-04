@@ -392,7 +392,7 @@ function camBlocked(ax,ay,az,bx,by,bz){try{
   const h=world.castRay(_camRay,d-.25,true,undefined,undefined,undefined,body);if(!h)return 0;
   const t=h.timeOfImpact!==undefined?h.timeOfImpact:h.toi;return t>0?t:0}catch(e){return 0}}
 function updateCam(dt){const ph=S.phase;let cine=false,occSnap=false;
-  if(ph==="TITLE"){const a=Math.sin(S.t*.16)*.6,rr=3.05+Math.sin(S.t*.11)*.3;shot.pos.set(p.x+Math.sin(a)*rr,p.y+1.28+Math.sin(S.t*.33)*.05,p.z-Math.cos(a)*rr);shot.look.set(p.x,p.y+.55,p.z);shot.fov=53;cine=true;camPos.copy(shot.pos);camLook.copy(shot.look)}
+  if(ph==="TITLE"){const a=Math.sin(S.t*.16)*.6,rr=2.55+Math.sin(S.t*.11)*.22;shot.pos.set(p.x+Math.sin(a)*rr,p.y+1.28+Math.sin(S.t*.33)*.05,p.z-Math.cos(a)*rr);shot.look.set(p.x,p.y+.55,p.z);shot.fov=53;cine=true;camPos.copy(shot.pos);camLook.copy(shot.look)}
   else if(directorShot()){cine=true;camPos.copy(shot.pos);camLook.copy(shot.look);S.camYaw=PL.yaw;S.blendK=0}
   else{S.blendK=Math.min(1,S.blendK+dt*.55);const F2=sim.frame(),hs=PL.speed,fsp=sim.fwdSpeed;
     const vyaw=hs>6&&fsp>0?Math.atan2(-v.x,-v.z):PL.yaw;S.camYaw=angLerp(S.camYaw,angLerp(PL.yaw,vyaw,clamp((hs-8)/22,0,.4)),1-Math.exp(-3.4*dt));
