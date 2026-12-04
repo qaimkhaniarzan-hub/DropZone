@@ -136,7 +136,7 @@ export async function dressFacility(ctx, W){
 
   const names = ["gate_arch","guard_booth","control_tower","radar_dish","silo_cluster","water_tower",
     "hangar","warehouse","container_rust","fence_10m","floodlight_mast","jersey_barrier",
-    "boom_barrier","windsock","crate","pallet","oil_drum","tyre_stack","traffic_cone"];
+    "boom_barrier","windsock","generator_enclosed","generator_open","crate","pallet","oil_drum","tyre_stack","traffic_cone"];
   const M = {};
   for(const name of names){
     try{
@@ -193,6 +193,11 @@ export async function dressFacility(ctx, W){
     put(M.warehouse, -62, F + 30, Math.PI, 1, 8.04);
     solid(10.15, 4, 7.3, -62, 12.04, F + 30); obs(-62, F + 30, 10.15, 7.3);
   }
+
+  // The two gate generators from the mission get their detailed shells here;
+  // the hit volumes stay in heist.js so the objective is unchanged.
+  if(M.generator_enclosed) put(M.generator_enclosed, -40, F + 112, Math.PI);
+  if(M.generator_open) put(M.generator_open, 40, F + 112, Math.PI);
 
   // Yard details inside the compound.
   if(M.container_rust){
