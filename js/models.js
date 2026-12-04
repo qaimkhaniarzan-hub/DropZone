@@ -54,7 +54,7 @@ export function rigVehicle(THREE,model,opt={}){
       const c=i.c.clone();c.x-=mx;c.z-=mz2;c.y+=-bot;
       const pv=new THREE.Group();pv.position.copy(model.worldToLocal(c.clone()));model.add(pv);
       for(const n of i.nodes)pv.attach(n);
-      wheels.push({pv,front:k<2,y0:pv.position.y,pos:c,axle,up,q0:pv.quaternion.clone()})}
+      wheels.push({pv,front:k<2,y0:pv.position.y,p0:pv.position.clone(),pos:c,axle,up,q0:pv.quaternion.clone()})}
     const bb=new THREE.Box3().setFromObject(model),sz=bb.getSize(new V3()),wx=Math.abs(wheels[0].pos.x),ww=info[0].w,bottom=.42,top2=Math.min(bb.max.y,1.7);
     len=sz.z;
     dims={R,H0,half:{x:Math.max(.5,Math.min(sz.x/2*.92,wx-ww/2-.04)),y:(top2-bottom)/2,z:sz.z/2*.96},colY:(bottom+top2)/2-H0,

@@ -32,14 +32,14 @@ const vig=document.createElement("div");vig.id="vig";vig.style.cssText="position
 const grade=document.createElement("div");grade.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:3;mix-blend-mode:overlay;background:linear-gradient(180deg,rgba(255,176,92,.16) 0%,rgba(255,150,80,.05) 32%,rgba(0,0,0,0) 52%,rgba(38,86,180,.10) 100%)";document.body.appendChild(grade);
 
 const scene=new THREE.Scene(),FOGC=0xe7a77a;scene.fog=new THREE.FogExp2(FOGC,.00036);scene.background=new THREE.Color(FOGC);
-const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,5000);
+const cam=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,5000);
 addEventListener("resize",()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 const sky=new Sky();sky.scale.setScalar(4500);scene.add(sky);{const u=sky.material.uniforms;u.turbidity.value=8;u.rayleigh.value=1.2;u.mieCoefficient.value=.003;u.mieDirectionalG.value=.8}
 const sunDir=new V3().setFromSphericalCoords(1,Math.PI/2-.5,.7);sky.material.uniforms.sunPosition.value.copy(sunDir);
-const hemi=new THREE.HemisphereLight(0x9fb6ff,0x9a6440,.85),sun=new THREE.DirectionalLight(0xffc98a,2.25);
+const hemi=new THREE.HemisphereLight(0x9fb6ff,0x9a6440,.68),sun=new THREE.DirectionalLight(0xffc98a,2.55);
 sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:500});sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;
 scene.add(hemi,sun,sun.target);
-if(!HEADLESS){try{const {RGBELoader}=await import("three/addons/loaders/RGBELoader.js");new RGBELoader().load("assets/hdr/desert_sunset.hdr",h=>{h.mapping=THREE.EquirectangularReflectionMapping;scene.background=h;scene.environment=h;scene.environmentIntensity=.48;scene.backgroundIntensity=.58;sky.visible=false},undefined,e=>console.warn("hdr:",e))}catch(e){console.warn("env map:",e)}}
+if(!HEADLESS){try{const {RGBELoader}=await import("three/addons/loaders/RGBELoader.js");new RGBELoader().load("assets/hdr/desert_sunset.hdr",h=>{h.mapping=THREE.EquirectangularReflectionMapping;scene.background=h;scene.environment=h;scene.environmentIntensity=.62;scene.backgroundIntensity=.66;sky.visible=false},undefined,e=>console.warn("hdr:",e))}catch(e){console.warn("env map:",e)}}
 const world=new RAPIER.World({x:0,y:-9.81,z:0});world.timestep=FIX;try{world.integrationParameters.numSolverIterations=8}catch(e){}
 const ctx={THREE,RAPIER,world,scene,renderer,cam,headless:HEADLESS,sunLight:sun,sunDir};
 const A=createAudio({status});ctx.A=A;
@@ -60,7 +60,7 @@ async function loadBuggy(){
     const res=await tryLoad(loader,["./assets/models/player/buggy.glb","./buggy.glb","./assets/buggy.glb","./models/buggy.glb"]);
     if(!res.gltf)throw new Error("could not load buggy.glb. Put it in assets/models/player/\n"+res.tried.join("\n"));
     status("buggy: loaded "+res.url);
-    r=rigVehicle(THREE,res.gltf.scene,{flip:CFG.flip,notify:status});
+    r=rigVehicle(THREE,res.gltf.scene,{flip:CFG.flip,targetLen:4.75,notify:status});
     if(!r.rigged){const why="buggy.glb loaded, but 4 separate wheel objects were not found, so it is used as a rigid body.\nNode names found: "+r.names.slice(0,30).join(", ")+"\nName the wheel nodes wheel_FL, wheel_FR, wheel_RL, wheel_RR.";status(why);toast(why)}
   }catch(e){
     const why="buggy.glb problem: "+(e.message||e)+"\n-> using the built-in placeholder buggy.";status(why);toast(why);console.warn(why);
@@ -70,7 +70,7 @@ async function loadBuggy(){
     for(const x of[-.8,.8]){bx(.08,1,.08,0x222222,x,1.3,-.5);bx(.08,1,.08,0x222222,x,1.3,.9);bx(.08,.08,1.6,0x222222,x,1.8,.2)}
     for(const[sx,sz,f]of[[-1.15,-1.4,1],[1.15,-1.4,1],[-1.15,1.4,0],[1.15,1.4,0]]){
       const pv=new THREE.Group(),w=new THREE.Mesh(new THREE.CylinderGeometry(R,R,.45,18),mt(0x151515));w.rotation.z=Math.PI/2;w.castShadow=true;pv.add(w);pv.position.set(sx,R,sz);model.add(pv);
-      wheels.push({pv,front:!!f,y0:R,pos:new V3(sx,R,sz),axle:new V3(1,0,0),up:new V3(0,1,0),q0:new THREE.Quaternion()})}
+      wheels.push({pv,front:!!f,y0:R,p0:pv.position.clone(),pos:new V3(sx,R,sz),axle:new V3(1,0,0),up:new V3(0,1,0),q0:new THREE.Quaternion()})}
     r={model,wheels,H0,turret:null,muzzles:[],dims:{R,H0,half:{x:.95,y:.35,z:2},colY:.95-H0,wheels:wheels.map(w=>({x:w.pos.x,y:w.pos.y-H0,z:w.pos.z,front:w.front})),len:4.4}}}
   const model=r.model;model.position.y+=-r.H0;vis.add(model);
   vis.userData={wheels:r.wheels,dims:r.dims,sc:model.scale.y||1,turret:r.turret,muzzles:r.muzzles};scene.add(vis);return vis}
@@ -87,7 +87,9 @@ try{
   }
 }catch(e){console.warn("Player minigun turret:",e)}
 const DM=car.userData.dims,CW=car.userData.wheels,CSC=car.userData.sc;
-const PA_CAR_Y=padY+(W.PLANE_FLOOR_Y??0)+.05-DM.colY+DM.half.y;
+const BAY_FLOOR_Y=W.PLANE_FLOOR_Y??0;
+const BAY_RIDE_Y=BAY_FLOOR_Y+DM.H0+.05;
+const PA_CAR_Y=padY+BAY_RIDE_Y;
 const SIMOPTS={mass:CFG.mass,half:DM.half,colY:DM.colY,wheels:DM.wheels,R:DM.R,pos:{x:0,y:PA_CAR_Y,z:48},yaw:0,
   arbF:6500*CFG.mass/1100,arbR:4000*CFG.mass/1100,brakeT:2200*CFG.mass/1100,surface,abs:true,
   mu:.92,rearGrip:1.13,driveF:.15,Tpeak:280,pB:7.5,pC:1.55,pE:.5,steerMax:.5,steerRate:3.2,steerV:19,assist:2.1,tc:1,antiFlip:1.2,clA:.9};const sim=new VehicleSim(RAPIER,world,SIMOPTS);
@@ -134,12 +136,12 @@ function syncPlane(P){
   if(!P.visible){P.pb.setNextKinematicTranslation({x:0,y:-800,z:0});P.rb.setNextKinematicTranslation({x:0,y:-800,z:0});return}
   P.updateMatrixWorld(true);P.pb.setNextKinematicTranslation(P.position);P.pb.setNextKinematicRotation(P.quaternion);
   P.ramp.getWorldPosition(_v);_q.setFromAxisAngle(new V3(1,0,0),P.ramp.rotation.x+1.5).premultiply(P.quaternion);P.rb.setNextKinematicTranslation(_v);P.rb.setNextKinematicRotation(_q)}
-function glue(){const q=body.rotation();PB.updateMatrixWorld(true);PB.worldToLocal(_v.copy(p));S.gx=_v.x;S.gy=_v.y;S.gz=_v.z;_cq.set(q.x,q.y,q.z,q.w);S.gq=PB.quaternion.clone().invert().multiply(_cq);
-  FB.sp=FB.vp||PLANE_V;S.gvz=clamp(v.z+FB.sp,-15,15);body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased,true);S.glued=true}
-function gluedStep(dt){S.gvz*=Math.exp(-1.2*dt);S.gz+=S.gvz*dt;if(FB.sp<5)S.gz+=clamp((8-S.gz)*.8,-6,6)*dt;S.gx=lerp(S.gx,0,1-Math.exp(-.8*dt));S.gy=lerp(S.gy,.85,1-Math.exp(-3*dt));S.gq.slerp(_id,1-Math.exp(-2*dt));
+function glue(){const q=body.rotation();PB.updateMatrixWorld(true);PB.worldToLocal(_v.copy(p));S.gx=_v.x;S.gy=BAY_RIDE_Y;S.gz=_v.z;_cq.set(q.x,q.y,q.z,q.w);S.gq=PB.quaternion.clone().invert().multiply(_cq);
+  FB.sp=FB.vp||PLANE_V;S.gvz=0;body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased,true);S.glued=true}
+function gluedStep(dt){S.gx+=(0-S.gx)*(1-Math.exp(-2.4*dt));S.gz+=(8-S.gz)*(1-Math.exp(-2.0*dt));S.gy+=(BAY_RIDE_Y-S.gy)*(1-Math.exp(-8*dt));S.gq.slerp(_id,1-Math.exp(-3*dt));
   PB.updateMatrixWorld(true);_v.set(S.gx,S.gy,S.gz).applyMatrix4(PB.matrixWorld);_gq.copy(PB.quaternion).multiply(S.gq);body.setNextKinematicTranslation(_v);body.setNextKinematicRotation(_gq)}
 function unglue(){if(S.glued){body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);S.glued=false}}
-function paStep(){body.setNextKinematicTranslation({x:0,y:PA.position.y+PA_CAR_Y-padY,z:PA.position.z+8});body.setNextKinematicRotation({x:0,y:0,z:0,w:1})}
+function paStep(){PA.updateMatrixWorld(true);_v.set(0,BAY_RIDE_Y,8).applyMatrix4(PA.matrixWorld);body.setNextKinematicTranslation(_v);const q=PA.quaternion;body.setNextKinematicRotation({x:q.x,y:q.y,z:q.z,w:q.w})}
 function paGlue(){body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased,true);S.paGlued=true}
 function paRelease(){if(S.paGlued){body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);body.setLinvel({x:0,y:0,z:-PA_V},true);S.paGlued=false}}
 const G=9.81,FB={x:0,y:0,z:0,roll:0,pitch:0,yaw:0,t:0,ramp:-1.5,free:false,fly:0,sp:undefined,mode:"cruise",catchT:0};
@@ -253,7 +255,10 @@ if(W.planeDoor&&PA.ramp)W.planeDoor.rotation.x=PA.ramp.rotation.x+1.5;
 if(W.pbDoor&&PB&&PB.ramp)W.pbDoor.rotation.x=PB.ramp.rotation.x+1.5;
 if(playing()&&PL.speed>11&&sim.gnd>0&&Math.random()<dt*26)FX.dust.emit(p.x+Math.sin(PL.yaw)*2.2+rnd(-1.3,1.3),p.y-.25,p.z+Math.cos(PL.yaw)*2.2+rnd(-1.3,1.3),rnd(-1,1),rnd(.2,1.4),rnd(-1,1),.6,1.1,{r:.8,g:.7,b:.52,grow:2.2,alpha:.13});
   car.position.copy(p);car.quaternion.set(q.x,q.y,q.z,q.w);
-  for(let i=0;i<CW.length;i++){const w=CW[i];_gq.setFromAxisAngle(w.up,sim.steerAng[i]||0);_cq.setFromAxisAngle(w.axle,-sim.spinAngle[i]);w.pv.quaternion.copy(_gq).multiply(_cq);w.pv.position.y=w.y0+(sim.L0-sim.len[i])/CSC}}
+  const inBay=S.glued||S.paGlued;
+  for(let i=0;i<CW.length;i++){const w=CW[i];
+    if(inBay){w.pv.quaternion.copy(w.q0);w.pv.position.copy(w.p0)}
+    else{_gq.setFromAxisAngle(w.up,sim.steerAng[i]||0);_cq.setFromAxisAngle(w.axle,-sim.spinAngle[i]);w.pv.quaternion.copy(_gq).multiply(_cq);w.pv.position.y=w.y0+(sim.L0-sim.len[i])/CSC}}}
 let steerS=0,padPrev=[false,false];
 function dodge(dir){if(!playing()||S.glued||S.dashCd>0||sim.gnd<2)return;const F2=sim.frame(),m=CFG.mass;
   body.applyImpulse({x:F2.l.x*dir*m*9,y:m*1.1,z:F2.l.z*dir*m*9},true);S.iUntil=S.t+.55;S.dashCd=1.8;S.shake=Math.max(S.shake,.25);A.land();
@@ -362,7 +367,7 @@ const ease=t=>t*t*(3-2*t);
 function directorShot(){const ph=S.phase,t=S.phaseT,lt=S.lineT;
   if(ph==="INTRO"){S.ctl=park;
     if(t<5.5){const k=ease(clamp(t/5.5,0,1));shot.pos.set(p.x+lerp(-2.25,2.4,k),p.y+lerp(1.12,1.58,k),p.z+lerp(-3.2,-4.3,k));shot.look.set(p.x,p.y+.8,p.z);shot.fov=lerp(48,42,k);return true}
-    const k=ease(clamp((t-5.5)/3.5,0,1));shot.pos.set(p.x+lerp(2.4,2.55,k),p.y+lerp(1.58,1.78,k),p.z+lerp(-4.3,-2.9,k));shot.look.set(p.x,p.y+.85,p.z);shot.fov=lerp(42,40,k);return true}
+    const k=ease(clamp((t-5.5)/3.5,0,1));shot.pos.set(p.x+lerp(2.4,2.55,k),p.y+lerp(1.58,1.78,k),p.z+lerp(-4.3,-3.6,k));shot.look.set(p.x,p.y+.85,p.z);shot.fov=lerp(42,40,k);return true}
   if(ph==="BRIEF"||(ph==="READY"&&S.exit<1)){
     const n=ph==="READY"?4:S.line;
     if(n===0){shot.pos.set(p.x+2.35,p.y+1.38,p.z-4.25+Math.sin(S.t*.6)*.04);shot.look.set(p.x,p.y+.72,p.z);shot.fov=42}
@@ -391,11 +396,11 @@ function camBlocked(ax,ay,az,bx,by,bz){try{
   const h=world.castRay(_camRay,d-.25,true,undefined,undefined,undefined,body);if(!h)return 0;
   const t=h.timeOfImpact!==undefined?h.timeOfImpact:h.toi;return t>0?t:0}catch(e){return 0}}
 function updateCam(dt){const ph=S.phase;let cine=false,occSnap=false;
-  if(ph==="TITLE"){const a=Math.sin(S.t*.16)*.6,rr=2.55+Math.sin(S.t*.11)*.22;shot.pos.set(p.x+Math.sin(a)*rr,p.y+1.28+Math.sin(S.t*.33)*.05,p.z-Math.cos(a)*rr);shot.look.set(p.x,p.y+.55,p.z);shot.fov=53;cine=true;camPos.copy(shot.pos);camLook.copy(shot.look)}
+  if(ph==="TITLE"){const a=Math.sin(S.t*.16)*.6,rr=3.45+Math.sin(S.t*.11)*.2;shot.pos.set(p.x+Math.sin(a)*rr,p.y+1.42+Math.sin(S.t*.33)*.05,p.z-Math.cos(a)*rr);shot.look.set(p.x,p.y+.6,p.z);shot.fov=48;cine=true;camPos.copy(shot.pos);camLook.copy(shot.look)}
   else if(directorShot()){cine=true;camPos.copy(shot.pos);camLook.copy(shot.look);S.camYaw=PL.yaw;S.blendK=0}
   else{S.blendK=Math.min(1,S.blendK+dt*.55);const F2=sim.frame(),hs=PL.speed,fsp=sim.fwdSpeed;
     const vyaw=hs>6&&fsp>0?Math.atan2(-v.x,-v.z):PL.yaw;S.camYaw=angLerp(S.camYaw,angLerp(PL.yaw,vyaw,clamp((hs-8)/22,0,.4)),1-Math.exp(-3.4*dt));
-    const m=S.camMode,fx=-Math.sin(S.camYaw),fz=-Math.cos(S.camYaw),speedT=clamp(hs/55,0,1),dist=[4.7+Math.min(hs,55)*.05,6.4+speedT*2.4,0][m],ht=[1.95+Math.min(hs,55)*.016,2.6,0][m],camSide=clamp(sim.steer*.85+(v.x*F2.l.x+v.z*F2.l.z)*.018,-1.6,1.6),pp=m===2?tmp.set(p.x+F2.f.x*.9+F2.u.x*.55,p.y+F2.f.y*.9+.55,p.z+F2.f.z*.9+F2.u.z*.55).clone():tmp.set(p.x-fx*dist+Math.cos(S.camYaw)*camSide,p.y+ht,p.z-fz*dist-Math.sin(S.camYaw)*camSide).clone();
+    const m=S.camMode,fx=-Math.sin(S.camYaw),fz=-Math.cos(S.camYaw),speedT=clamp(hs/55,0,1),dist=[4.15+Math.min(hs,55)*.028,5.7+speedT*2,0][m],ht=[1.82+Math.min(hs,55)*.012,2.42,0][m],camSide=clamp(sim.steer*.85+(v.x*F2.l.x+v.z*F2.l.z)*.018,-1.6,1.6),pp=m===2?tmp.set(p.x+F2.f.x*.9+F2.u.x*.55,p.y+F2.f.y*.9+.55,p.z+F2.f.z*.9+F2.u.z*.55).clone():tmp.set(p.x-fx*dist+Math.cos(S.camYaw)*camSide,p.y+ht,p.z-fz*dist-Math.sin(S.camYaw)*camSide).clone();
     const sw=sideShot(dt,m===0&&playing()&&hs>9&&!S.fin&&S.slow<=0&&S.t-S.lastHit>1.2&&!En.warn);
     if(sw>0){const lx=fz,lz=-fx,k=S.sideA/S.sideDur;SPV.set(p.x+lx*3.3+fx*lerp(-2.4,2.8,k),p.y+1+.3*k,p.z+lz*3.3+fz*lerp(-2.4,2.8,k));const sg=terrain(SPV.x,SPV.z)+1;if(SPV.y<sg)SPV.y=sg;pp.lerp(SPV,sw)}
 if(m!==2&&!(sw>0)&&!S.glued&&(playing()||S.phase==="READY")){const ty=p.y+1.2,b=camBlocked(p.x,ty,p.z,pp.x,pp.y,pp.z);if(b){let cx=0,cy=0,cz=0,ok=false;
@@ -405,8 +410,8 @@ if(!ok){cx=p.x-fx*4.4;cy=p.y+2.2;cz=p.z-fz*4.4}
 pp.set(cx,cy,cz);occSnap=true}}
     const gy=terrain(pp.x,pp.z)+1.25;if(m!==2&&pp.y<gy)pp.y=gy;
     if(m===2){camPos.copy(pp);camLook.set(p.x+F2.f.x*30,p.y+F2.f.y*30+.5,p.z+F2.f.z*30)}
-    else{if(occSnap)camPos.copy(pp);else camPos.lerp(pp,1-Math.exp(-lerp(6.5,30,sw)*dt));const lk=tmp.set(p.x+fx*(m?8:4.6+hs*.05),p.y+1.15+(m?.6:0),p.z+fz*(m?8:4.6+hs*.05));if(sw>0){SLV.set(p.x+fx*26-fz*1.5,p.y+.9,p.z+fz*26+fx*1.5);lk.lerp(SLV,sw)}if(occSnap)lk.set(p.x,p.y+.95,p.z);camLook.lerp(lk,1-Math.exp(-lerp(occSnap?22:14,30,sw)*dt))}
-    shot.fov=(m===2?64:56)+Math.min(hs,55)*.34-sw*8;shot.roll=clamp(sim.steer*hs*.0045,-.07,.07)*(S.camMode===2?1.4:1)*(1-sw)}
+    else{if(occSnap)camPos.copy(pp);else camPos.lerp(pp,1-Math.exp(-lerp(6.5,30,sw)*dt));const lk=tmp.set(p.x+fx*(m?8:3.7+hs*.035),p.y+1.15+(m?.6:0),p.z+fz*(m?8:3.7+hs*.035));if(sw>0){SLV.set(p.x+fx*26-fz*1.5,p.y+.9,p.z+fz*26+fx*1.5);lk.lerp(SLV,sw)}if(occSnap)lk.set(p.x,p.y+.95,p.z);camLook.lerp(lk,1-Math.exp(-lerp(occSnap?22:14,30,sw)*dt))}
+    shot.fov=(m===2?58:46)+Math.min(hs,55)*.14-sw*7;shot.roll=clamp(sim.steer*hs*.0045,-.07,.07)*(S.camMode===2?1.4:1)*(1-sw)}
   cam.position.copy(camPos);
   shakeT+=dt*37;const k=cine?S.shake*.3:S.shake+(PL.speed>10&&sim.gnd>0?Math.min(PL.speed,50)*.0012:0);
   cam.position.x+=(Math.sin(shakeT*1.1)+Math.sin(shakeT*2.3))*.5*k;cam.position.y+=(Math.sin(shakeT*1.7)+Math.sin(shakeT*2.9))*.5*k;S.shake*=Math.exp(-4*dt);
