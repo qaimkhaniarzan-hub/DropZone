@@ -536,9 +536,16 @@ $("bE").onclick=()=>{S.mode="easy";$("bE").className="sel";$("bH").className=""}
 document.querySelectorAll("[data-control]").forEach(b=>b.onclick=()=>chooseControl(b.dataset.control));
 $("ctrlNext").onclick=beginBriefing;$("ctrlBack").onclick=()=>{clearTimeout(titleTimer);transitionTo("themeScreen",()=>{})};
 $("titleNext").onclick=showTheme;$("themeBack").onclick=()=>{clearTimeout(titleTimer);transitionTo("title",showTitle)};$("themeNext").onclick=goControls;$("skipIntro").onclick=skipIntro;
-try{$("introVid").addEventListener("ended",introDone);$("introVid").addEventListener("error",introDone);
+try{const iv=$("introVid"),sound=$("introAudio");
+  // Browsers block unmuted autoplay until a gesture. Try with sound first; if the
+  // browser refuses, show a single explicit sound button instead of silently muting.
+  const showSound=()=>{if(!introSeen)sound?.classList.add("on")};
+  const playIntro=()=>{if(!iv||introSeen)return;iv.muted=false;iv.volume=1;
+    try{const p=iv.play();if(p&&p.catch)p.catch(showSound)}catch(e){showSound()}};
+  iv.addEventListener("ended",introDone);iv.addEventListener("error",introDone);
+  sound?.addEventListener("click",()=>{sound.classList.remove("on");try{iv.currentTime=0}catch(e){}playIntro()});
   if(location.search.includes("skipintro")){introSeen=true;$("intro").classList.add("hide");showTitle()}
-  else{const v=$("introVid");v.load();v.play().catch(()=>{});setTimeout(()=>{if(!introSeen&&v.readyState<2)introDone()},4500)}
+  else{iv.load();playIntro();setTimeout(()=>{if(!introSeen&&iv.readyState<1)introDone()},12000)}
 }catch(e){introDone()}
 if(!SOFT){try{Promise.race([renderer.compileAsync(scene,cam).catch(()=>{}),new Promise(r=>setTimeout(r,12000))]).then(()=>{}).catch(()=>{})}catch(e){}}
 if(SOFT)msg("⚠ HARDWARE ACCELERATION OFF","enable GPU acceleration for a playable framerate","bad",9000);
