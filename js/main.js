@@ -121,8 +121,10 @@ try{
   if(gunAsset.gltf){
     const gun=cloneModel(gunAsset.gltf.scene);gun.name="Player minigun turret";gun.rotation.set(0,Math.PI,0);gun.scale.setScalar(.58);
     const stray=gun.getObjectByName("Icosphere");if(stray)stray.visible=false;
-    const pivot=new THREE.Group();pivot.name="Minigun traverse";pivot.position.set(0,1.12,0);car.add(pivot);pivot.add(gun);TUR=pivot;
-    for(const side of[-1,1]){const muzzle=new THREE.Object3D();muzzle.name=`Minigun muzzle ${side}`;muzzle.position.set(side*.06,.015,-1.64);pivot.add(muzzle);MUZ.push(muzzle)}
+    // The supplied turret is authored around its own centre. Seat its base on the
+    // rear rack instead of leaving the old pivot hanging above the cage.
+    const pivot=new THREE.Group();pivot.name="Minigun traverse";pivot.position.set(0,1.0,.12);car.add(pivot);pivot.add(gun);TUR=pivot;
+    for(const side of[-1,1]){const muzzle=new THREE.Object3D();muzzle.name=`Minigun muzzle ${side}`;muzzle.position.set(side*.06,.82,-.56);pivot.add(muzzle);MUZ.push(muzzle)}
     gun.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});status("player minigun turret mounted")
   }
 }catch(e){console.warn("Player minigun turret:",e)}

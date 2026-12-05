@@ -5,7 +5,7 @@ Mesh-only test run: double-click `PLAY_MESH_TEST.bat`. It opens the game with `?
 
 ## Sequence
 
-1. `assets/video/intro.mp4` plays fullscreen (muted autoplay; Skip Intro is available).
+1. `assets/video/intro.mp4` plays fullscreen with its audio track. If the browser blocks unmuted autoplay, a **PLAY INTRO WITH SOUND** button appears; Skip Intro is always available.
 2. Fade to black, then the animated DROP ZONE title.
 3. **Bounce Back** page: why the heist fits Hack Club Harvest's comeback theme, plus the "enjoy the ride" note. No 3D orbit render runs on the start cards.
 4. Controls screen: mouse driving (LMB accelerate, RMB brake/reverse, mouse X steer, F fire, Space handbrake) or keyboard + mouse (W/S, A/D, LMB/F). Callsign, difficulty and visual quality are chosen here.
