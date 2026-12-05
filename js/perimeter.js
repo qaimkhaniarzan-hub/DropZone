@@ -186,13 +186,6 @@ export async function dressPerimeter(ctx, W){
   W.gateCtl = gateCtl;
 
 
-  const fbMat = new THREE.MeshStandardMaterial({color: 0x33402f, roughness: .7, metalness: .35});
-  const fb = new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.1, .28), fbMat);
-  fb.name = "Gate fallback leaf";
-  fb.position.set(0, B + 1.55, FZ - .82);
-  fb.castShadow = fb.receiveShadow = true;
-  scene.add(fb);
-  gateCtl.leaf = fb;
 
   const addBreachCol = bx => {
     const hy = 2.51 * sideS;
@@ -250,27 +243,6 @@ export async function dressPerimeter(ctx, W){
   W.breachCtl = breachCtl;
   W.perimeterTick = dt => { gateCtl.tick(dt); breachCtl.tick(dt); };
 
-  const fallbackWall = () => {
-    const m = new THREE.MeshStandardMaterial({color: 0x9a948a, roughness: .95});
-    const mk = (x, z, w, d) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 5, d), m);
-      mesh.position.set(x, B + 2.5, z);
-      mesh.castShadow = mesh.receiveShadow = true;
-      scene.add(mesh);
-    };
-    mk(-47.6, FZ, 84.8, 1.1); mk(47.6, FZ, 84.8, 1.1);
-    mk(-90, F, 1.1, 180); mk(90, F, 1.1, 180);
-    mk(-50, NZ, 80, 1.1); mk(50, NZ, 80, 1.1);
-    for(const bx of [-5, 5]){
-      const g = new THREE.Group();
-      g.position.set(bx, B, NZ);
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 1.1), m);
-      mesh.position.y = 2.5; mesh.castShadow = mesh.receiveShadow = true;
-      g.add(mesh); scene.add(g); breachGroups.push(g);
-    }
-    if(breachCtl.open) for(const g of breachGroups) g.position.y = B - 7;
-  };
-
   try{
     const ws = await load(loader, "facility_wall_10m");
     const wm = bake(ws, () => true);
@@ -286,7 +258,6 @@ export async function dressPerimeter(ctx, W){
     if(breachCtl.open) for(const g of breachGroups) g.position.y = B - 7;
   }catch(e){
     console.warn("[perimeter] wall load failed", e);
-    fallbackWall();
   }
 
   try{
@@ -309,7 +280,6 @@ export async function dressPerimeter(ctx, W){
       scene.add(gp);
       gateCtl.leaf = leaf;
       leaf.position.x = gateCtl.cur;
-      scene.remove(fb);
     }
   }catch(e){
     console.warn("[perimeter] gate load failed", e);

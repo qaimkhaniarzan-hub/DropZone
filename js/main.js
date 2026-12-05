@@ -103,15 +103,8 @@ async function loadBuggy(){
     r=rigVehicle(THREE,res.gltf.scene,{flip:CFG.flip,targetLen:4.75,notify:status});
     if(!r.rigged){const why="buggy.glb loaded, but 4 separate wheel objects were not found, so it is used as a rigid body.\nNode names found: "+r.names.slice(0,30).join(", ")+"\nName the wheel nodes wheel_FL, wheel_FR, wheel_RL, wheel_RR.";status(why);toast(why)}
   }catch(e){
-    const why="buggy.glb problem: "+(e.message||e)+"\n-> using the built-in placeholder buggy.";status(why);toast(why);console.warn(why);
-    const R=.46,H0=R+.2,model=new THREE.Group(),wheels=[],mt=c=>new THREE.MeshStandardMaterial({color:c,roughness:.5,metalness:.4});
-    const bx=(w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt(c));m.position.set(x,y,z);m.castShadow=true;model.add(m)};
-    bx(1.9,.5,4,0xc0392b,0,.75,0);bx(1.5,.3,1.4,0x222222,0,1.05,.3);
-    for(const x of[-.8,.8]){bx(.08,1,.08,0x222222,x,1.3,-.5);bx(.08,1,.08,0x222222,x,1.3,.9);bx(.08,.08,1.6,0x222222,x,1.8,.2)}
-    for(const[sx,sz,f]of[[-1.15,-1.4,1],[1.15,-1.4,1],[-1.15,1.4,0],[1.15,1.4,0]]){
-      const pv=new THREE.Group(),w=new THREE.Mesh(new THREE.CylinderGeometry(R,R,.45,18),mt(0x151515));w.rotation.z=Math.PI/2;w.castShadow=true;pv.add(w);pv.position.set(sx,R,sz);model.add(pv);
-      wheels.push({pv,front:!!f,y0:R,p0:pv.position.clone(),pos:new V3(sx,R,sz),axle:new V3(1,0,0),up:new V3(0,1,0),q0:new THREE.Quaternion()})}
-    r={model,wheels,H0,turret:null,muzzles:[],dims:{R,H0,half:{x:.95,y:.35,z:2},colY:.95-H0,wheels:wheels.map(w=>({x:w.pos.x,y:w.pos.y-H0,z:w.pos.z,front:w.front})),len:4.4}}}
+    const why="buggy.glb problem: "+(e.message||e);status(why);toast(why);console.error(why);throw e;
+  }
   const model=r.model;model.position.y+=-r.H0;vis.add(model);
   vis.userData={wheels:r.wheels,dims:r.dims,sc:model.scale.y||1,turret:r.turret,muzzles:r.muzzles};scene.add(vis);return vis}
 const car=await loadBuggy();car.name="Player buggy";
@@ -204,7 +197,7 @@ const G=9.81,FB={x:0,y:0,z:0,roll:0,pitch:0,yaw:0,t:0,ramp:-1.5,free:false,fly:0
 const tipOff=pt=>-1.9*Math.cos(pt)-37*Math.sin(pt);
 const PZT=Z.cliff-41,PLANE_CRUISE=30,CATCH_SPEED=34;
 
-const RAMP_CLOSED=-1.5,RAMP_OPEN_90=RAMP_CLOSED+Math.PI/2;
+const RAMP_CLOSED=-1.5,RAMP_OPEN_50=RAMP_CLOSED+Math.PI*50/180;
 let PLANE_V=42;
 function followPlane(c,cv,dt){FB.t+=dt;const win=S.phase==="WIN";
   if(FB.free){FB.fly+=3*dt;FB.y+=FB.fly*dt;FB.z-=FB.fly*3*dt;FB.ramp=lerp(FB.ramp,RAMP_CLOSED,1-Math.exp(-1.2*dt));FB.yaw=lerp(FB.yaw||0,0,1-Math.exp(-dt));return}
@@ -226,7 +219,7 @@ function followPlane(c,cv,dt){FB.t+=dt;const win=S.phase==="WIN";
   const lowY=Math.max(bayY,ground+11*sm(0,110,dz));
   const targetY=lerp(ground+40,lowY,descent)+Math.sin(FB.t*.55)*1.4*(1-descent);
   FB.z-=FB.vp*dt;FB.y+=clamp((targetY-FB.y)*(1.6+2.2*descent),-28,20)*dt;
-  FB.ramp=lerp(FB.ramp,dz<520?RAMP_OPEN_90:RAMP_CLOSED,1-Math.exp(-1.4*dt));
+  FB.ramp=lerp(FB.ramp,dz<520?RAMP_OPEN_50:RAMP_CLOSED,1-Math.exp(-1.4*dt));
   FB.mode=descent<.35?"high_cruise":descent<.9?"descending":dz>0?"low_cruise":"catching"}
 function spawnPlane(){PB.visible=true;FB.free=false;FB.fly=0;FB.t=0;FB.ramp=RAMP_CLOSED;FB.roll=0;FB.pitch=0;FB.yaw=0;FB.sp=undefined;FB.mode="high_cruise";FB.catchT=0;
   const bt=body.translation();
@@ -359,7 +352,7 @@ function trainTick(){
     else if(e==="lost"&&!S.codes&&playing())fail("The train got away.")}}
 function update(dt,rdt){
   S.phaseT+=rdt;S.lineT+=rdt;S.t+=rdt;dialogue(rdt);readInput(rdt);
-  PA.ramp.rotation.x=lerp(PA.ramp.rotation.x,S.rampOpen?RAMP_OPEN_90:RAMP_CLOSED,1-Math.exp(-.55*rdt));
+  PA.ramp.rotation.x=lerp(PA.ramp.rotation.x,S.rampOpen?RAMP_OPEN_50:RAMP_CLOSED,1-Math.exp(-.55*rdt));
   const doorOpen=PA.ramp.rotation.x>RAMP_CLOSED+.12,ph=S.phase;
   if(ph==="INTRO"){S.ctl=park;if(S.phaseT>4.6)toReady()}else if(ph==="BRIEF")S.ctl=park;
   else if(ph==="READY"){S.ctl=doorOpen?inp:park;if(doorOpen&&S.paGlued&&(inp.brk>.2||inp.thr>.2))paRelease();prompt_(doorOpen&&S.exit<2?"HOLD  S  TO REVERSE OUT":"");const lz=p.z-PA.position.z;

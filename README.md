@@ -28,8 +28,6 @@ assets/video/                intro.mp4 + mission_briefing.mp4 (user-supplied)
 assets/audio/                effects and music; engine_motorcycle_loop.mp3 installed
 assets/audio/handler/        brief_01.mp3 ... brief_06.mp3 (user-supplied)
 vendor/                      local three.js and Rapier runtime
-docs/                        handler script, Blender list, audio list, intro pipeline
-tools/                       Blender generators
 ```
 
 ## Controls
@@ -62,13 +60,13 @@ The title, Bounce Back, controls and briefing cards look for drop-in JPEGs in `a
 - `controls_screen.jpg`
 - `briefing_screen.jpg`
 
-Until those files exist, each card uses its gradient fallback. Aspect, size and four ready-to-paste image prompts are in `docs/START_ART_PROMPTS.md`.
+Until those files exist, each card uses its gradient fallback. Each card is 1920×1080.
 
 ## Extraction
 
 The C-17 flies a fixed line down the ravine at 30 m/s (108 km/h) and does not park, circle or slide across to the player. The catch window starts at 34 m/s (122 km/h); a slow approach shows `TOO SLOW` and the plane leaves.
 
-The live speed HUD sits above the gauge in ESCAPE and WIN: your km/h, the plane's target, the catch speed, a fill bar and a delta readout. The C-17 rear ramp now opens to a true 90 degrees (the detailed door's neutral offset is +1.5 rad), and closes again if the jump is missed.
+The live speed HUD sits above the gauge in ESCAPE and WIN: your km/h, the plane's target, the catch speed, a fill bar and a delta readout. The C-17 rear ramp opens 50 degrees from closed (the detailed door's neutral offset is +1.5 rad), and closes again if the jump is missed.
 
 ## Ravine
 
