@@ -80,12 +80,6 @@ The live speed HUD sits above the gauge in ESCAPE and WIN: your km/h, the plane'
 
 The collision heightfield and the visual mesh share `canyonX()` / `canyonHalf()`; keep them in sync if the canyon is edited.
 
-## Docs
-
-- `docs/HANDLER_SCRIPT.md` - every handler line, exact `brief_*.mp3` names and delivery notes.
-- `docs/AUDIO_NEEDED.md` - all effects, music, handler and video files with save paths.
-- `docs/BLENDER_ASSETS.md` - generated canyon and the remaining Blender commission list.
-- `ASSET_NEEDS.md` - detailed replacement specs and gameplay constraints.
 
 ## Visual pass
 
