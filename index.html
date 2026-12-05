@@ -144,10 +144,6 @@
 </div>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/","rapier":"./vendor/rapier/rapier.es.js"}}</script>
 <script type="module">
-// A single blocked request (antivirus scan, flaky loopback) would otherwise leave
-// the page stuck on LOADING forever. Retry the entry module, then fall back to a
-// full reload: a failed module fetch is cached per document, so a reload is the
-// only way to give the import graph another chance.
 (function () {
   const KEY = "dzBootTries", bootError = document.getElementById("bootError");
   const tries = () => { try { return Number(sessionStorage.getItem(KEY) || 0); } catch (e) { return 2; } };
