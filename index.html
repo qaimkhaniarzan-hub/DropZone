@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DROP ZONE</title>
+<link rel="preload" href="./assets/fonts/army-rust.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="./css/style.css">
+<link rel="stylesheet" href="./css/start.css">
 </head><body>
 <canvas id="gl"></canvas>
 <div id="bootError"></div>
@@ -75,47 +77,50 @@
 </script>
 <div id="fade"></div>
 <div id="title" class="flow hide">
-  <div class="screen-art"><img src="./assets/images/ui/title_screen.jpg" alt="" onerror="this.remove()"></div>
-  <div class="title-inner">
-    <div class="eyebrow">MERIDIAN EXTRACTION PROTOCOL</div>
-    <h1><span>DROP</span><span>ZONE</span></h1>
-    <div class="title-rule"></div>
-    <p class="title-tag">A desert heist. A stolen core.<br>One plane out.</p>
-    <button id="titleNext" class="big" disabled>LOADING…</button>
+  <img class="title-photo" src="./assets/images/ui/title_screen.jpg?v=1" alt="A C-17 releasing a buggy over the desert at dusk">
+  <div class="title-copy">
+    <div class="title-top">
+      <div class="title-kicker">HACK CLUB HARVEST <b>2026</b></div>
+      <h1 class="title-lockup" aria-label="Drop Zone">
+        <span class="title-word title-word-drop">DROP</span>
+        <span class="title-word title-word-zone">ZONE</span>
+      </h1>
+      <p class="title-tag">STEAL THE CORE. CATCH THE PLANE.</p>
+    </div>
+    <div class="title-bottom">
+      <div class="title-actions">
+        <button id="titleNext" class="start-btn" disabled>LOADING…</button>
+        <svg class="title-arrow" viewBox="0 0 92 54" aria-hidden="true"><path d="M4 11C28 1 54 3 70 18c8 7 12 15 15 27M85 45l-13-4m13 4 2-13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <p class="title-foot">HEADPHONES ON / MOUSE OR KEYS</p>
+    </div>
   </div>
+  <div class="title-grain"></div>
 </div>
 <div id="themeScreen" class="flow hide">
-  <div class="screen-art"><img src="./assets/images/ui/theme_screen.jpg" alt="" onerror="this.remove()"></div>
-  <div class="theme-wrap">
-    <div class="eyebrow">HACK CLUB HARVEST &middot; THEME: BOUNCE BACK</div>
-    <div class="theme-grid">
-      <div class="theme-copy">
-        <h2>KNOCKED DOWN.<br><em>BACK LOUDER.</em></h2>
-        <p>DROP ZONE is a desert heist about the comeback. You are dropped behind enemy lines with one buggy, one stolen core, and one very impatient C-17. The first run will probably end in a wall, a missile, or a very long fall.</p>
-        <p>That is the point. Checkpoints put you back on your wheels. The plane comes back around the ridge. The facility resets its locks. Every failure hands you a cleaner line and a dumber idea.</p>
-        <div class="theme-quote">&ldquo;The desert does not care how many times you crash. The C-17 leaves either way. So you get up, floor it, and make the next pass count.&rdquo;</div>
-        <p class="enjoy">It is built to be enjoyed. Take the buggy off the road, send it off the cliff, and laugh when it goes wrong. Then bounce back and stick the landing.</p>
-      </div>
-      <aside class="theme-card">
-        <span>WHY IT FITS THE THEME</span>
-        <ul>
-          <li><b>01 / THE DROP</b> You start with nothing but momentum. The only way is forward.</li>
-          <li><b>02 / THE FALL</b> Crashes are expected. Easy mode gives you three lives and checkpoints, not a punishment.</li>
-          <li><b>03 / THE RETURN</b> Every respawn is a new route: steal the codes again, crack the vault again, catch the plane again.</li>
-          <li><b>04 / THE CATCH</b> The extraction does not wait. Bounce back fast enough and you make the ramp.</li>
-        </ul>
-        <div class="theme-made">HACK CLUB HARVEST<br><b>BOUNCE BACK</b></div>
-      </aside>
-    </div>
-    <div class="nav-row"><button id="themeBack" class="ghost">&#9664; TITLE</button><button id="themeNext" class="big">ENJOY THE RIDE &nbsp;&#9656;</button></div>
+  <div class="theme-board">
+    <figure class="theme-photo">
+      <span class="tape"></span>
+      <img src="./assets/images/ui/title_screen.jpg?v=1" alt="">
+      <figcaption>THE DROP / DROP ZONE</figcaption>
+    </figure>
+    <article class="theme-note">
+      <span class="tape"></span>
+      <div class="theme-kicker">HACK CLUB HARVEST / THEME</div>
+      <h2 class="theme-heading" aria-label="Bounce Back"><span>BOUNCE</span><span>BACK</span></h2>
+      <h3 class="theme-question">WHY &ldquo;BOUNCE BACK&rdquo;?</h3>
+      <!-- write the bounce-back explanation in #themeWhy -->
+      <div id="themeWhy" class="theme-why"></div>
+      <div class="theme-nav"><button id="themeBack" class="ghost">BACK</button><button id="themeNext" class="start-btn">CONTINUE</button></div>
+    </article>
   </div>
 </div>
 <div id="controlsScreen" class="flow hide">
-  <div class="screen-art"><img src="./assets/images/ui/controls_screen.jpg" alt="" onerror="this.remove()"></div>
   <div class="panel">
-    <div class="eyebrow">PRE-FLIGHT</div>
-    <h2>CHOOSE YOUR CONTROLS</h2>
-    <p class="muted">Pick how you want to drive. You can change this from the pause menu.</p>
+    <span class="sheet-tape"></span>
+    <div class="eyebrow">PRE-FLIGHT / PICK ONE</div>
+    <h2>HOW DO YOU DRIVE?</h2>
+    <p class="muted">You can switch schemes from the pause menu.</p>
     <div class="control-grid">
       <button class="control-card" data-control="mouse">
         <span class="card-kicker">RECOMMENDED</span>
@@ -124,7 +129,7 @@
         <span>LEFT CLICK &mdash; ACCELERATE</span>
         <span>RIGHT CLICK &mdash; BRAKE / REVERSE</span>
         <span>MOVE MOUSE LEFT / RIGHT &mdash; STEER</span>
-        <span class="dim">F &mdash; FIRE &nbsp;·&nbsp; SPACE &mdash; HANDBRAKE</span>
+        <span class="dim">F &mdash; FIRE &nbsp;/&nbsp; SPACE &mdash; HANDBRAKE</span>
       </button>
       <button class="control-card" data-control="keyboard">
         <span class="card-kicker">CLASSIC</span>
@@ -145,15 +150,14 @@
       <div class="qbtns"><button class="qbtn" data-q="lowest">LOWEST</button><button class="qbtn" data-q="low">LOW</button><button class="qbtn" data-q="normal">NORMAL</button><button class="qbtn" data-q="high">HIGH</button><button class="qbtn" data-q="max">MAX</button></div>
       <small id="qualityHint">MAX unlocks heat-haze shaders, 4K shadows and the full post stack.</small>
     </div>
-    <div class="nav-row"><button id="ctrlBack" class="ghost">&#9664; BACK</button><button id="ctrlNext" class="big" disabled>SELECT A CONTROL SCHEME</button></div>
+    <div class="nav-row"><button id="ctrlBack" class="ghost">BACK</button><button id="ctrlNext" class="start-btn" disabled>SELECT A CONTROL SCHEME</button></div>
   </div>
 </div>
 <div id="briefingScreen" class="flow hide">
-  <div class="screen-art"><img src="./assets/images/ui/briefing_screen.jpg" alt="" onerror="this.remove()"></div>
-  <video id="briefVid" playsinline muted preload="auto"><source src="./assets/video/mission_briefing.mp4" type="video/mp4"></video>
-  <div class="brief-vignette"></div>
+  <img class="brief-photo" src="./assets/images/ui/title_screen.jpg?v=1" alt="">
+  <div class="brief-shade"></div>
   <div class="brief-top"><span>OPERATION</span><b>DROP ZONE</b><span id="briefStep">01 / 06</span></div>
-  <div class="brief-copy"><div id="briefText">Stand by for mission briefing…</div><div id="briefSub"></div></div>
+  <div class="brief-copy"><span class="brief-tape"></span><div id="briefText">Stand by for mission briefing…</div><div id="briefSub"></div></div>
   <div class="brief-bottom"><span id="briefProgress"></span><button id="skipBrief" class="ghost">SKIP BRIEFING &nbsp;&#9656;</button></div>
 </div>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/","rapier":"./vendor/rapier/rapier.es.js"}}</script>

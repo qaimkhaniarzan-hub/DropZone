@@ -1,0 +1,98 @@
+#title,#themeScreen,#controlsScreen{--ink:#211a12;--paper:#e8d4ae;--paper2:#f4e6c8;--rust:#b4492a;--mustard:#dca136;--sage:#4e6a5c;color:var(--ink);text-align:left;font-family:"ARMY RUST",Impact,sans-serif}
+#title,#themeScreen,#controlsScreen,#briefingScreen,#title *,#themeScreen *,#controlsScreen *,#briefingScreen *{box-sizing:border-box}
+#title{position:fixed;inset:0;display:block;padding:0;overflow:hidden;background:#120e0b;text-align:left}
+#title:before{content:none}
+.title-photo{position:absolute;inset:0;z-index:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 44%;filter:saturate(.94) contrast(1.04)}
+.title-copy{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(24px,4.4vw,68px);pointer-events:none}
+.title-copy button{pointer-events:auto}
+.title-top{max-width:min(780px,58vw)}
+.title-kicker{display:inline-flex;align-items:center;gap:10px;width:max-content;max-width:100%;padding:8px 12px;background:var(--rust);color:var(--paper2);font:400 13px/1 "ARMY RUST",Impact,sans-serif;letter-spacing:.12em;text-transform:uppercase;transform:rotate(-1.4deg);filter:drop-shadow(3px 3px 0 var(--ink));clip-path:polygon(1% 8%,99% 0,100% 85%,94% 100%,5% 96%,0 48%)}
+.title-kicker b{font-weight:400;color:var(--mustard);margin-left:2px}
+.title-lockup{display:flex;flex-direction:column;align-items:flex-start;width:max-content;margin:clamp(18px,3vw,34px) 0 0;font-weight:400;line-height:.76;letter-spacing:-.025em;text-transform:uppercase}
+.title-word{display:block;width:max-content;padding:.03em .11em .015em;font-size:clamp(88px,12.6vw,202px);line-height:.72;white-space:nowrap;clip-path:polygon(1% 5%,98% 0,100% 91%,95% 100%,74% 97%,52% 100%,29% 96%,5% 100%,0 76%)}
+.title-word-drop{background:var(--paper2);color:var(--ink);transform:rotate(-2deg);filter:drop-shadow(6px 7px 0 var(--rust));text-shadow:3px 3px 0 rgba(180,73,42,.24)}
+.title-word-zone{margin-top:.055em;margin-left:.16em;background:var(--mustard);color:var(--ink);transform:rotate(1.2deg);filter:drop-shadow(6px 7px 0 var(--ink));clip-path:polygon(2% 0,100% 4%,97% 95%,88% 100%,63% 96%,39% 100%,13% 94%,0 86%);text-shadow:3px 3px 0 rgba(33,26,18,.18)}
+.title-tag{display:inline-block;width:max-content;max-width:100%;margin:clamp(18px,2.6vw,32px) 0 0;padding:8px 11px 7px;background:var(--ink);color:var(--paper2);font:400 clamp(13px,1.35vw,18px)/1.25 "ARMY RUST",Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;transform:rotate(.8deg);clip-path:polygon(0 10%,97% 0,100% 80%,96% 100%,53% 96%,31% 100%,3% 94%);filter:drop-shadow(3px 3px 0 rgba(0,0,0,.35))}
+.title-bottom{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.title-actions{display:flex;align-items:center;gap:16px}
+.start-btn{display:inline-block;padding:19px 31px 17px;border:2px solid var(--paper2);background:var(--rust);color:var(--paper2);font:400 21px/1 "ARMY RUST",Impact,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transform:rotate(-1.3deg);filter:drop-shadow(6px 6px 0 var(--ink));clip-path:polygon(2% 10%,99% 0,97% 90%,93% 100%,3% 96%,0 43%);transition:transform .15s,filter .15s,background .15s,color .15s}
+.start-btn:hover{background:var(--mustard);color:var(--ink);border-color:var(--ink);transform:translate(-2px,-2px) rotate(-1.3deg);filter:drop-shadow(8px 8px 0 var(--ink))}
+.start-btn:disabled{opacity:.5;cursor:wait;filter:none;transform:none}
+.title-arrow{width:76px;height:46px;flex:none;color:var(--paper2);filter:drop-shadow(2px 2px 0 var(--ink));transform:rotate(8deg)}
+.title-foot{display:inline-block;margin:0;padding:7px 10px 6px;background:var(--ink);color:var(--paper2);font:400 12px/1.35 "ARMY RUST",Impact,sans-serif;letter-spacing:.1em;text-transform:uppercase;clip-path:polygon(0 8%,98% 0,100% 85%,94% 100%,4% 96%)}
+.title-grain,.paper-grain{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:.13;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+#themeScreen{display:block;overflow:auto;padding:clamp(14px,3vw,36px);background-color:#d2b17e;background-image:radial-gradient(rgba(33,26,18,.08) .7px,transparent .8px);background-size:5px 5px}
+.theme-board{display:grid;grid-template-columns:minmax(300px,.9fr) minmax(380px,1.1fr);align-items:center;gap:clamp(26px,4vw,58px);width:min(1360px,100%);min-height:calc(100vh - clamp(28px,6vw,72px));margin:0 auto}
+.theme-photo{position:relative;margin:0;padding:14px 14px 40px;background:var(--paper2);border:1px solid var(--ink);box-shadow:12px 12px 0 var(--ink);transform:rotate(-2.2deg)}
+.theme-photo img{display:block;width:100%;height:clamp(220px,38vh,410px);object-fit:cover;object-position:50% 46%;filter:saturate(.92) contrast(1.03)}
+.theme-photo figcaption{padding:11px 4px 0;font:400 12px/1.2 "ARMY RUST",Impact,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.theme-photo .tape{top:-12px;left:50%;width:104px;margin-left:-52px;transform:rotate(-3deg)}
+.theme-note{position:relative;display:flex;flex-direction:column;min-height:min(690px,84vh);padding:clamp(30px,4vw,56px);background:var(--paper2);background-image:repeating-linear-gradient(180deg,transparent 0 31px,rgba(33,26,18,.09) 31px 32px);border:1px solid var(--ink);box-shadow:12px 12px 0 var(--rust);transform:rotate(.7deg)}
+.theme-note>.tape{right:30px;top:-13px;width:116px;transform:rotate(4deg)}
+.theme-kicker{display:inline-block;width:max-content;margin-bottom:clamp(18px,3vw,30px);padding:7px 10px;background:var(--rust);color:var(--paper2);font:400 11px/1 "ARMY RUST",Impact,sans-serif;letter-spacing:.1em;text-transform:uppercase;transform:rotate(-1deg);clip-path:polygon(1% 9%,99% 0,100% 82%,95% 100%,4% 94%)}
+.theme-heading{display:flex;flex-direction:column;margin:0;font-weight:400;font-size:clamp(58px,7.4vw,104px);line-height:.76;letter-spacing:-.02em;text-transform:uppercase;color:var(--ink);text-shadow:4px 4px 0 var(--rust)}
+.theme-heading span:last-child{margin-left:.12em;color:var(--rust);text-shadow:4px 4px 0 var(--ink)}
+.theme-question{margin:clamp(24px,3vw,38px) 0 10px;font-weight:400;font-size:clamp(19px,2.1vw,28px);line-height:1.1;letter-spacing:.03em;text-transform:uppercase;color:var(--ink)}
+.theme-why{min-height:clamp(120px,22vh,210px);font:400 17px/32px "ARMY RUST",Impact,sans-serif;letter-spacing:.015em;color:#33261b;white-space:pre-wrap}
+.theme-nav{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:auto;padding-top:24px}
+.theme-nav .start-btn{font-size:15px;padding:15px 21px 13px}
+.theme-nav .ghost{padding:13px 15px 11px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:400 12px/1 "ARMY RUST",Impact,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transform:rotate(1deg)}
+.theme-nav .ghost:hover{background:var(--ink);color:var(--paper2)}
+.tape{position:absolute;z-index:3;height:27px;background:#d7b466;opacity:.9;border:1px solid #8c6b33;clip-path:polygon(0 10%,100% 0,97% 100%,2% 92%)}
+#controlsScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:auto;padding:clamp(14px,3vw,38px);background-color:#d2b17e;background-image:radial-gradient(rgba(33,26,18,.08) .7px,transparent .8px);background-size:5px 5px}
+#controlsScreen .panel{position:relative;z-index:1;width:min(1040px,96vw);margin:auto;padding:clamp(28px,4.4vw,52px);background:var(--paper2);border:2px solid var(--ink);box-shadow:14px 14px 0 var(--ink);color:var(--ink);animation:none;transform:rotate(-.25deg)}
+.sheet-tape{position:absolute;top:-13px;left:50%;width:132px;height:29px;margin-left:-66px;background:#d7b466;border:1px solid #8c6b33;transform:rotate(-2deg);clip-path:polygon(0 10%,100% 0,97% 100%,2% 92%)}
+#controlsScreen .eyebrow{font:400 11px/1.4 "ARMY RUST",Impact,sans-serif;letter-spacing:.12em;color:var(--rust);margin-bottom:10px;text-transform:uppercase}
+#controlsScreen .panel h2{margin:0 0 8px;font-weight:400;font-size:clamp(32px,4.6vw,56px);line-height:.9;letter-spacing:-.015em;color:var(--ink);text-shadow:3px 3px 0 rgba(180,73,42,.25);text-transform:uppercase}
+#controlsScreen .muted{margin:0 0 24px;color:#5f4c39;font-size:13px;letter-spacing:.02em;line-height:1.5}
+#controlsScreen .control-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;text-align:left}
+#controlsScreen .control-card{position:relative;display:flex;flex-direction:column;gap:9px;padding:20px 20px 18px;background:#f9efd8;border:2px solid var(--ink);color:var(--ink);cursor:pointer;font:400 13px/1.35 "ARMY RUST",Impact,sans-serif;letter-spacing:.025em;filter:drop-shadow(5px 5px 0 var(--ink));clip-path:polygon(1% 3%,99% 0,100% 95%,96% 100%,3% 98%,0 13%);transition:transform .15s,filter .15s,background .15s}
+#controlsScreen .control-card:nth-child(1){transform:rotate(-.8deg)}
+#controlsScreen .control-card:nth-child(2){transform:rotate(.7deg)}
+#controlsScreen .control-card:hover{transform:translate(-2px,-2px) rotate(0);filter:drop-shadow(7px 7px 0 var(--ink))}
+#controlsScreen .control-card.sel{background:var(--mustard);filter:drop-shadow(5px 5px 0 var(--rust))}
+#controlsScreen .control-card.sel .card-kicker{color:#5f2d18}
+#controlsScreen .control-card.sel span.dim{color:#3b2a1b;border-color:rgba(33,26,18,.42)}
+#controlsScreen .control-card b{font-weight:400;font-size:26px;line-height:.95;color:var(--ink);letter-spacing:-.015em;text-transform:uppercase}
+#controlsScreen .card-kicker{font:400 11px/1.3 "ARMY RUST",Impact,sans-serif;letter-spacing:.1em;color:var(--rust);text-transform:uppercase}
+#controlsScreen .control-card span.dim{border-top:1px solid rgba(33,26,18,.25);padding-top:9px;margin-top:2px;color:#6b5845;font-size:11px}
+.mouse-art{height:50px;position:relative;display:block;margin:2px 0 4px;width:38px}
+.mouse-art:before{content:"";position:absolute;left:0;top:0;width:34px;height:48px;border:2px solid var(--ink);border-radius:17px 17px 20px 20px}
+.mouse-art:after{content:"";position:absolute;left:0;right:0;top:18px;border-top:2px solid var(--ink)}
+.mouse-art em{position:absolute;left:15px;top:5px;width:5px;height:10px;border:2px solid var(--ink);border-radius:3px}
+.keys-art{display:flex;gap:5px;height:46px;align-items:center;font-style:normal}
+.keys-art em{font-style:normal;border:2px solid var(--ink);color:var(--ink);width:28px;height:28px;display:grid;place-items:center;font:400 13px/1 "ARMY RUST",Impact,sans-serif}
+#controlsScreen .setup-row{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:24px;text-align:left}
+#controlsScreen .setup-row label{font:400 11px/1.4 "ARMY RUST",Impact,sans-serif;letter-spacing:.1em;color:var(--rust);text-transform:uppercase}
+#nm{display:block;margin-top:8px;padding:10px 12px;width:220px;background:#fff7e5;border:2px solid var(--ink);color:var(--ink);font:400 16px/1 "ARMY RUST",Impact,sans-serif;letter-spacing:.04em;outline:none;box-shadow:3px 3px 0 rgba(33,26,18,.15)}
+#nm:focus{border-color:var(--rust);box-shadow:3px 3px 0 var(--rust)}
+.diff{display:flex;gap:6px}
+#controlsScreen .diff button,#controlsScreen .ghost{font:400 11px/1 "ARMY RUST",Impact,sans-serif;letter-spacing:.08em;padding:11px 13px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-transform:uppercase}
+#controlsScreen .diff button.sel{background:var(--ink);color:var(--paper2);border-color:var(--ink)}
+#controlsScreen .ghost:hover{border-color:var(--rust);color:var(--rust)}
+#controlsScreen .quality-row{display:flex;align-items:center;gap:12px;margin-top:18px;text-align:left;flex-wrap:wrap}
+#controlsScreen .quality-row>span{width:112px;font:400 11px/1.4 "ARMY RUST",Impact,sans-serif;letter-spacing:.08em;color:var(--rust);text-transform:uppercase}
+.qbtns{display:flex;gap:5px;flex-wrap:wrap}
+.qbtn{font:400 10px/1 "ARMY RUST",Impact,sans-serif;letter-spacing:.06em;padding:9px 10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.qbtn:hover{border-color:var(--rust);color:var(--rust)}
+.qbtn.sel{background:var(--ink);color:var(--paper2);border-color:var(--ink)}
+#controlsScreen .quality-row small{width:100%;margin-left:124px;font:400 11px/1.5 "ARMY RUST",Impact,sans-serif;color:#6b5845;letter-spacing:.02em}
+#controlsScreen .nav-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:26px}
+#controlsScreen .start-btn{font-size:15px;padding:15px 21px 13px}
+@media(max-width:860px){#title{display:flex;flex-direction:column;align-items:stretch;overflow:auto;background:var(--paper)}.title-photo{position:relative;inset:auto;height:40vh;min-height:250px;flex:none;object-position:50% 50%}.title-copy{position:relative;inset:auto;flex:1;width:100%;min-height:60vh;justify-content:center;align-items:flex-start;padding:26px 22px 34px;background:var(--paper);clip-path:polygon(0 2%,13% 0,29% 2%,46% 0,63% 2%,81% 0,100% 3%,100% 100%,0 100%)}.title-top{max-width:none}.title-word{font-size:clamp(76px,19vw,132px)}.title-tape{display:none}.title-bottom{margin-top:28px}.title-arrow{width:58px}.theme-board{display:flex;flex-direction:column;align-items:stretch;gap:34px;min-height:0;padding:16px 0 28px}.theme-photo{width:min(520px,92vw);align-self:center;transform:rotate(-1.6deg)}.theme-photo img{height:34vh;min-height:200px}.theme-note{min-height:0;padding:30px 24px;transform:none}.theme-note>.tape{right:22px}.theme-heading{font-size:clamp(52px,13vw,86px)}.theme-why{min-height:150px}.theme-nav{align-items:stretch;flex-direction:column-reverse}.theme-nav .start-btn,.theme-nav .ghost{width:100%;text-align:center}#controlsScreen{align-items:flex-start}#controlsScreen .panel{width:100%;padding:24px 20px;border-width:2px;box-shadow:8px 8px 0 var(--ink);transform:none}#controlsScreen .control-grid{grid-template-columns:1fr}#controlsScreen .control-card:nth-child(1),#controlsScreen .control-card:nth-child(2){transform:none}#controlsScreen .quality-row small{margin-left:0}.setup-row{align-items:flex-start;flex-direction:column;gap:16px}#controlsScreen .nav-row{align-items:stretch;flex-direction:column-reverse}#controlsScreen .nav-row .start-btn{width:100%}}
+@media(max-width:520px){.title-copy{padding:22px 18px 28px;clip-path:polygon(0 2%,8% 0,19% 2.4%,31% .4%,43% 2%,56% 0,68% 2.2%,82% 0,92% 1.8%,100% .4%,100% 100%,0 100%)}.title-word{font-size:clamp(64px,18vw,104px)}.title-kicker{font-size:10px;padding:7px 10px}.title-tag{font-size:12px}.start-btn{font-size:16px;padding:15px 19px 13px}.title-arrow{width:46px}.title-foot{font-size:11px}.theme-photo{width:100%}.theme-note h3{font-size:24px}.theme-note{padding:26px 18px}.theme-heading{font-size:clamp(46px,15vw,72px)}.theme-why{font-size:16px;line-height:31px}.theme-note{background-image:repeating-linear-gradient(180deg,transparent 0 30px,rgba(33,26,18,.09) 30px 31px)}}
+#briefingScreen{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;padding:0;background:#171009;color:#f4e6c8;text-align:left}
+.brief-photo{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:50% 44%;filter:saturate(.6) contrast(1.06);opacity:.75}
+.brief-shade{position:absolute;inset:0;z-index:1;background:#160f0ab8}
+#briefingScreen:after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.12;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+#briefingScreen .brief-top{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:30px 5vw 14px;background:#160f0ad9;border-bottom:1px solid #f4e6c833;font:400 12px/1.4 "ARMY RUST",Impact,sans-serif;letter-spacing:.16em;color:#e8d4aac9;text-shadow:none}
+#briefingScreen .brief-top b{font-weight:400;font-size:22px;letter-spacing:.12em;color:#dca136}
+#briefingScreen .brief-copy{position:relative;z-index:3;width:min(880px,84vw);min-height:0;margin:auto 0 14vh 6vw;padding:30px 34px 26px;background:#f4e6c8;color:#211a12;border:2px solid #211a12;filter:drop-shadow(11px 11px 0 #b4492a);transform:rotate(-.7deg);clip-path:polygon(1% 2%,98% 0,100% 96%,95% 100%,3% 98%,0 38%);text-shadow:none}
+.brief-tape{position:absolute;z-index:4;left:36px;top:-13px;width:104px;height:26px;background:#d7b466;border:1px solid #8c6b33;transform:rotate(-3deg);clip-path:polygon(0 10%,100% 0,97% 100%,2% 92%)}
+#briefText{font:400 clamp(22px,2.15vw,32px)/1.32 "ARMY RUST",Impact,sans-serif;letter-spacing:.01em;color:#211a12;text-shadow:none;white-space:normal}
+#briefText em{font-style:normal;font-weight:400;color:#b4492a;text-shadow:none}
+#briefSub{margin-top:15px;padding-top:10px;border-top:1px solid #211a1266;font:400 12px/1.4 "ARMY RUST",Impact,sans-serif;letter-spacing:.11em;color:#7a3f27;text-transform:uppercase}
+#briefingScreen .brief-bottom{position:absolute;left:5vw;right:5vw;bottom:28px;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:12px;border-top:1px solid #f4e6c833;font:400 11px/1.4 "ARMY RUST",Impact,sans-serif;letter-spacing:.1em;color:#e8d4aab3}
+#briefingScreen .ghost{padding:11px 14px;border:2px solid #211a12;background:#f4e6c8;color:#211a12;font:400 11px/1 "ARMY RUST",Impact,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transform:rotate(1deg);box-shadow:4px 4px 0 #b4492a;outline:none}
+#briefingScreen .ghost:hover{background:#dca136;color:#211a12}
+@media(max-width:760px){#briefingScreen .brief-top{left:0;right:0;top:0;padding:16px 18px 12px;font-size:10px}#briefingScreen .brief-top b{font-size:17px}#briefingScreen .brief-copy{width:calc(100% - 28px);margin:auto 14px 18vh;padding:24px 20px 20px;filter:drop-shadow(6px 6px 0 #b4492a)}#briefText{font-size:20px;line-height:1.34}#briefSub{font-size:11px}#briefingScreen .brief-bottom{left:14px;right:14px;bottom:16px;font-size:9px;letter-spacing:.06em;justify-content:flex-end}#briefProgress{display:none}#briefingScreen .ghost{font-size:10px;padding:10px 11px}.brief-tape{left:22px;width:82px}}

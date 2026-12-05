@@ -498,7 +498,7 @@ const hideFlow=()=>{for(const id of flowIds){const el=$(id);if(el){el.classList.
 function transitionTo(id,after){if(flowBusy)return;flowBusy=true;fadeEl.classList.add("on");
   setTimeout(()=>{hideFlow();if(id){const el=$(id);if(el)el.classList.remove("hide")}try{after&&after()}catch(e){FATAL(e)}
     setTimeout(()=>{fadeEl.classList.remove("on");flowBusy=false},80)},650)}
-function updateTitleButton(){const b=$("titleNext");if(!b)return;b.disabled=!globalThis.__dzReady;b.textContent=globalThis.__dzReady?"CONTINUE  \u25b8":"LOADING ASSETS\u2026"}
+function updateTitleButton(){const b=$("titleNext");if(!b)return;b.disabled=!globalThis.__dzReady;b.textContent=globalThis.__dzReady?"START":"LOADING ASSETS\u2026"}
 function showTitle(){hideFlow();$("title").classList.remove("hide");updateTitleButton();clearTimeout(titleTimer)}
 function showTheme(){clearTimeout(titleTimer);transitionTo("themeScreen",()=>{try{$("themeNext").focus({preventScroll:true})}catch(e){}})}
 function introDone(){if(introSeen)return;introSeen=true;try{$("introVid").pause()}catch(e){}
@@ -521,11 +521,13 @@ function beginBriefing(){if(briefing||briefingStarting)return;briefingStarting=t
   bootAudio();setTimeout(()=>{briefingStarting=false},1400);transitionTo("briefingScreen",()=>{
 
 
-    briefing=playBriefing({name:NAME,onDone:beginGame,onSkip:beginGame});briefingStarting=false;
+    briefing=playBriefing({name:NAME,onDone:()=>beginGame(false),onSkip:()=>beginGame(true)});briefingStarting=false;
   })}
-function beginGame(){if(gameStarted)return;gameStarted=true;briefing=null;clearTimeout(titleTimer);
-  transitionTo(null,()=>{try{newGame()}catch(e){FATAL(e)};revealPending=false;
-    if(CTRL.mode==="mouse")setTimeout(()=>{try{const p=renderer.domElement.requestPointerLock?.();if(p&&p.catch)p.catch(()=>{})}catch(e){}},300)})}
+function beginGame(skipped=false){if(gameStarted)return;gameStarted=true;briefing=null;clearTimeout(titleTimer);
+  fadeEl.classList.add("on");hideFlow();
+  setTimeout(()=>{try{newGame();if(skipped){toReady();FX.u.fade=0}}catch(e){FATAL(e)};revealPending=false;
+    if(CTRL.mode==="mouse")setTimeout(()=>{try{const p=renderer.domElement.requestPointerLock?.();if(p&&p.catch)p.catch(()=>{})}catch(e){}},300);
+    setTimeout(()=>{fadeEl.classList.remove("on");flowBusy=false},80)},650)}
 $("nm").value=NAME==="Raptor"?"":NAME;
 $("bE").onclick=()=>{S.mode="easy";$("bE").className="sel";$("bH").className=""};$("bH").onclick=()=>{S.mode="hard";$("bH").className="sel";$("bE").className=""};
 document.querySelectorAll("[data-control]").forEach(b=>b.onclick=()=>chooseControl(b.dataset.control));
