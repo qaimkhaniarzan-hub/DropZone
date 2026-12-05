@@ -21,11 +21,13 @@ export function playBriefing({name="Raptor",onDone=()=>{},onSkip=onDone}={}){
   if(!root){onDone();return {cancel(){} } }
   let cancelled=false,cur=null,timer=0;
   const clearTimer=()=>{if(timer){clearTimeout(timer);timer=0}};
-  const stop=()=>{cancelled=true;clearTimer();try{cur&&cur.pause()}catch(e){}cur=null;try{vid.pause()}catch(e){}};
-  const finish=()=>{if(cancelled)return;stop();activeBriefing=null;root.classList.add("hide");onDone()};
-  const skipNow=()=>{if(cancelled)return;stop();activeBriefing=null;root.classList.add("hide");onSkip()};
-  skip.onclick=skipNow;
-  const key=e=>{if(e.key==="Escape"){skipNow();removeEventListener("keydown",key)}};
+  const stopAudio=()=>{if(cur){try{cur.pause();cur.currentTime=0}catch(e){}cur=null}};
+  const stop=()=>{cancelled=true;clearTimer();stopAudio();try{vid.pause()}catch(e){}};
+  const cleanup=()=>removeEventListener("keydown",key);
+  const finish=()=>{if(cancelled)return;stop();cleanup();activeBriefing=null;root.classList.add("hide");onDone()};
+  const skipNow=()=>{if(cancelled)return;stop();cleanup();activeBriefing=null;root.classList.add("hide");onSkip()};
+  if(skip)skip.onclick=skipNow;
+  const key=e=>{if(e.key==="Escape")skipNow()};
   addEventListener("keydown",key);
   const playLine=async(line,i)=>{
     if(cancelled)return false;
@@ -33,6 +35,7 @@ export function playBriefing({name="Raptor",onDone=()=>{},onSkip=onDone}={}){
     sub.textContent=line.sub;
     step.textContent=String(i+1).padStart(2,"0")+" / "+String(BRIEF_LINES.length).padStart(2,"0");
     progress.textContent="TRANSMISSION "+(i+1)+" OF "+BRIEF_LINES.length+"  ·  SECURE CHANNEL";
+    stopAudio();
     const source="./assets/audio/handler/"+line.file;
     const a=new Audio(source);a.preload="auto";a.volume=.9;cur=a;
     let ready=false;
@@ -42,23 +45,26 @@ export function playBriefing({name="Raptor",onDone=()=>{},onSkip=onDone}={}){
       a.addEventListener("error",()=>{if(settled)return;settled=true;res()},{once:true});
       timer=setTimeout(()=>{if(settled)return;settled=true;res()},1800);
     });
+    clearTimer();
     if(cancelled)return false;
-    if(ready){
-      try{
-        await a.play();
-        const dur=Number.isFinite(a.duration)&&a.duration>1?a.duration:line.hold;
-        await new Promise(res=>{
-          let done=false;const end=()=>{if(done)return;done=true;clearTimer();res()};
-          a.addEventListener("ended",end,{once:true});
-          timer=setTimeout(end,Math.max(2.4,dur+1.2));
-        });
-        if(cancelled)return false;
-        await wait(280);
-        return true;
-      }catch(e){}
-    }
-    await wait(line.hold*1000);
-    return !cancelled;
+    if(!ready){await wait(line.hold*1000);stopAudio();return !cancelled}
+    const started=performance.now();
+    try{await a.play()}catch(e){await wait(line.hold*1000);stopAudio();return !cancelled}
+    if(cancelled)return false;
+    const dur=Number.isFinite(a.duration)&&a.duration>1?a.duration:line.hold;
+    await new Promise(res=>{
+      let done=false;const end=()=>{if(done)return;done=true;clearTimer();res()};
+      a.addEventListener("ended",end,{once:true});
+      timer=setTimeout(end,Math.max(2.4,dur+1.2));
+    });
+    if(cancelled)return false;
+    const holdMs=Math.max(line.hold*1000,dur*1000+120);
+    const remain=holdMs-(performance.now()-started);
+    if(remain>0)await wait(remain);
+    if(cancelled)return false;
+    stopAudio();
+    await wait(280);
+    return true;
   };
   (async()=>{
 

@@ -8,7 +8,7 @@ import {createHeist} from "./heist.js";import {createTrain} from "./train.js";
 import {HUD} from "./hud.js";
 import {rigVehicle,makeLoader,tryLoad} from "./models.js";
 import {createEditor} from "./editor.js";
-import {playBriefing} from "./briefing.js?v=20261204c";
+import {playBriefing} from "./briefing.js?v=20261204e";
 import {loadCanyon} from "./canyon.js";
 const BUILD="2026-12-04 intro-flow+quality+hud";
 function banner(t){const d=document.createElement("pre");d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99;background:#400;color:#fff;padding:12px;margin:0;white-space:pre-wrap;font:13px monospace";d.textContent=t;document.body.appendChild(d)}
@@ -531,16 +531,24 @@ $("bE").onclick=()=>{S.mode="easy";$("bE").className="sel";$("bH").className=""}
 document.querySelectorAll("[data-control]").forEach(b=>b.onclick=()=>chooseControl(b.dataset.control));
 $("ctrlNext").onclick=beginBriefing;$("ctrlBack").onclick=()=>{clearTimeout(titleTimer);transitionTo("themeScreen",()=>{})};
 $("titleNext").onclick=showTheme;$("themeBack").onclick=()=>{clearTimeout(titleTimer);transitionTo("title",showTitle)};$("themeNext").onclick=goControls;$("skipIntro").onclick=skipIntro;
-try{const iv=$("introVid"),sound=$("introAudio");
-
-
+try{const iv=$("introVid"),sound=$("introAudio"),fallback=$("introFallback");
   const showSound=()=>{if(!introSeen)sound?.classList.add("on")};
+  const showFallback=()=>{if(!introSeen)fallback?.classList.add("on")};
+  const hideFallback=()=>fallback?.classList.remove("on");
+  const playMuted=()=>{if(!iv||introSeen||!iv.paused)return;iv.muted=true;iv.volume=0;
+    try{const p=iv.play();if(p&&p.then)p.then(showSound,showFallback);else showSound()}catch(e){showFallback()}};
   const playIntro=()=>{if(!iv||introSeen)return;iv.muted=false;iv.volume=1;
-    try{const p=iv.play();if(p&&p.catch)p.catch(showSound)}catch(e){showSound()}};
+    try{const p=iv.play();if(p&&p.catch)p.catch(()=>{if(!introSeen)playMuted()})}catch(e){playMuted()}
+    setTimeout(()=>{if(!introSeen&&iv.paused)playMuted()},900)};
   iv.addEventListener("ended",introDone);iv.addEventListener("error",introDone);
-  sound?.addEventListener("click",()=>{sound.classList.remove("on");try{iv.currentTime=0}catch(e){}playIntro()});
-  if(location.search.includes("skipintro")){introSeen=true;$("intro").classList.add("hide");showTitle()}
-  else{iv.load();playIntro();setTimeout(()=>{if(!introSeen&&iv.readyState<1)introDone()},12000)}
+  iv.addEventListener("stalled",showFallback);iv.addEventListener("playing",hideFallback);
+  sound?.addEventListener("click",()=>{sound.classList.remove("on");hideFallback();iv.muted=false;iv.volume=1;
+    if(iv.paused){try{const p=iv.play();if(p&&p.catch)p.catch(showSound)}catch(e){showSound()}}});
+  fallback?.addEventListener("click",()=>{hideFallback();introDone()});
+  if(location.search.includes("skipintro")||globalThis.__dzIntroSkipped){introSeen=true;try{iv.pause()}catch(e){};$("intro").classList.add("hide");showTitle()}
+  else{iv.load();playIntro();
+    setTimeout(()=>{if(!introSeen&&(iv.readyState<2||iv.currentTime<.05))showFallback()},8000);
+    setTimeout(()=>{if(!introSeen&&iv.readyState<1)introDone()},15000)}
 }catch(e){introDone()}
 if(!SOFT){try{Promise.race([renderer.compileAsync(scene,cam).catch(()=>{}),new Promise(r=>setTimeout(r,12000))]).then(()=>{}).catch(()=>{})}catch(e){}}
 if(SOFT)msg("⚠ HARDWARE ACCELERATION OFF","enable GPU acceleration for a playable framerate","bad",9000);
