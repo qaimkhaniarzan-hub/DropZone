@@ -535,22 +535,27 @@ $("ctrlNext").onclick=beginBriefing;$("ctrlBack").onclick=()=>{clearTimeout(titl
 $("titleNext").onclick=showTheme;$("themeBack").onclick=()=>{clearTimeout(titleTimer);transitionTo("title",showTitle)};$("themeNext").onclick=goControls;$("skipIntro").onclick=skipIntro;
 try{const iv=$("introVid"),sound=$("introAudio"),fallback=$("introFallback");
   const showSound=()=>{if(!introSeen)sound?.classList.add("on")};
+  const hideSound=()=>sound?.classList.remove("on");
   const showFallback=()=>{if(!introSeen)fallback?.classList.add("on")};
   const hideFallback=()=>fallback?.classList.remove("on");
-  const playMuted=()=>{if(!iv||introSeen||!iv.paused)return;iv.muted=true;iv.volume=0;
+  const unmute=()=>{if(!iv||introSeen)return;iv.muted=false;iv.volume=1;hideSound()};
+  let wantSound=false;
+  const onGesture=()=>{if(!iv||introSeen)return;wantSound=true;if(!iv.paused)unmute();else iv.addEventListener("playing",()=>{if(wantSound&&!introSeen)unmute()},{once:true})};
+  addEventListener("pointerdown",onGesture,true);addEventListener("keydown",onGesture,true);addEventListener("touchstart",onGesture,true);
+  const playMuted=()=>{if(!iv||introSeen||!iv.paused)return;iv.muted=true;iv.volume=1;
     try{const p=iv.play();if(p&&p.then)p.then(showSound,showFallback);else showSound()}catch(e){showFallback()}};
   const playIntro=()=>{if(!iv||introSeen)return;iv.muted=false;iv.volume=1;
     try{const p=iv.play();if(p&&p.catch)p.catch(()=>{if(!introSeen)playMuted()})}catch(e){playMuted()}
-    setTimeout(()=>{if(!introSeen&&iv.paused)playMuted()},900)};
+    setTimeout(()=>{if(!introSeen&&iv.paused)playMuted()},450)};
   iv.addEventListener("ended",introDone);iv.addEventListener("error",introDone);
   iv.addEventListener("stalled",showFallback);iv.addEventListener("playing",hideFallback);
-  sound?.addEventListener("click",()=>{sound.classList.remove("on");hideFallback();iv.muted=false;iv.volume=1;
+  sound?.addEventListener("click",()=>{hideSound();hideFallback();iv.muted=false;iv.volume=1;
     if(iv.paused){try{const p=iv.play();if(p&&p.catch)p.catch(showSound)}catch(e){showSound()}}});
   fallback?.addEventListener("click",()=>{hideFallback();introDone()});
   if(location.search.includes("skipintro")||globalThis.__dzIntroSkipped){introSeen=true;try{iv.pause()}catch(e){};$("intro").classList.add("hide");showTitle()}
   else{iv.load();playIntro();
-    setTimeout(()=>{if(!introSeen&&(iv.readyState<2||iv.currentTime<.05))showFallback()},8000);
-    setTimeout(()=>{if(!introSeen&&iv.readyState<1)introDone()},15000)}
+    setTimeout(()=>{if(!introSeen&&(iv.readyState<2||iv.currentTime<.05))showFallback()},2600);
+    setTimeout(()=>{if(!introSeen&&iv.readyState<1)introDone()},12000)}
 }catch(e){introDone()}
 if(!SOFT){try{Promise.race([renderer.compileAsync(scene,cam).catch(()=>{}),new Promise(r=>setTimeout(r,12000))]).then(()=>{}).catch(()=>{})}catch(e){}}
 if(SOFT)msg("⚠ HARDWARE ACCELERATION OFF","enable GPU acceleration for a playable framerate","bad",9000);

@@ -33,7 +33,7 @@
 .theme-heading{display:flex;flex-direction:column;margin:0;font-weight:400;font-size:clamp(58px,7.4vw,104px);line-height:.76;letter-spacing:-.02em;text-transform:uppercase;color:var(--ink);text-shadow:4px 4px 0 var(--rust)}
 .theme-heading span:last-child{margin-left:.12em;color:var(--rust);text-shadow:4px 4px 0 var(--ink)}
 .theme-question{margin:clamp(24px,3vw,38px) 0 10px;font-weight:400;font-size:clamp(19px,2.1vw,28px);line-height:1.1;letter-spacing:.03em;text-transform:uppercase;color:var(--ink)}
-.theme-why{min-height:clamp(120px,22vh,210px);font:400 17px/32px "ARMY RUST",Impact,sans-serif;letter-spacing:.015em;color:#33261b;white-space:pre-wrap}
+.theme-why{min-height:clamp(120px,22vh,210px);font:400 17px/32px "ARMY RUST",Impact,sans-serif;letter-spacing:.015em;color:#33261b;white-space:normal}.theme-why p{margin:0 0 30px}.theme-why p:last-child{margin-bottom:0}
 .theme-nav{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:auto;padding-top:24px}
 .theme-nav .start-btn{font-size:15px;padding:15px 21px 13px}
 .theme-nav .ghost{padding:13px 15px 11px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:400 12px/1 "ARMY RUST",Impact,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transform:rotate(1deg)}

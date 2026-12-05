@@ -56,9 +56,9 @@
   <div class="pkeys"><b>W/S</b> gas / brake-reverse · <b>A/D</b> steer · <b>SPACE</b> handbrake<br><b>LMB / F</b> machine gun · <b>Q / E</b> dodge-hop · <b>C</b> camera<br><b>R</b> checkpoint · <b>M</b> mute · <b>P / ESC</b> pause</div>
 </div></div>
 <div id="intro" class="flow">
-  <video id="introVid" playsinline preload="auto"><source src="./assets/video/intro.mp4?v=2" type="video/mp4"></video>
+  <video id="introVid" playsinline preload="auto" fetchpriority="high" poster="./assets/images/ui/intro_poster.jpg?v=1"><source src="./assets/video/intro.mp4?v=3" type="video/mp4"></video>
   <div class="intro-scan"></div>
-  <button id="introAudio" class="intro-audio" type="button">&#9654; PLAY INTRO WITH SOUND</button>
+  <button id="introAudio" class="intro-audio" type="button">&#128266; CLICK FOR SOUND</button>
   <button id="introFallback" class="intro-fallback" type="button">INTRO UNAVAILABLE&nbsp; · &nbsp;CONTINUE</button>
   <button id="skipIntro" class="skip" type="button">SKIP INTRO&nbsp; &#9656;</button>
 </div>
@@ -109,8 +109,11 @@
       <div class="theme-kicker">HACK CLUB HARVEST / THEME</div>
       <h2 class="theme-heading" aria-label="Bounce Back"><span>BOUNCE</span><span>BACK</span></h2>
       <h3 class="theme-question">WHY &ldquo;BOUNCE BACK&rdquo;?</h3>
-      <!-- write the bounce-back explanation in #themeWhy -->
-      <div id="themeWhy" class="theme-why"></div>
+      <div id="themeWhy" class="theme-why">
+<p>The idea came to me while I was watching Battlefield videos online. I thought this would be the perfect idea &mdash; it combines everything I love into one game, and I was already working in Blender on my draft YSWS, <em>Dunes</em>.</p>
+<p>So how does the theme match? <em>Bounce Back</em>: in Drop Zone you bounce back to your last checkpoint <strong>instantly</strong>. That sounds like a clich&eacute;, since pretty much everyone else made a regular game with respawns and called it a day. Except the feeling is different when you&rsquo;re driving toward a guarded facility, get clapped by 9 tanks, and <em>then</em> you respawn.</p>
+<p>Ladies and gentlemen, I present to you: <strong>Drop Zone</strong>.</p>
+</div>
       <div class="theme-nav"><button id="themeBack" class="ghost">BACK</button><button id="themeNext" class="start-btn">CONTINUE</button></div>
     </article>
   </div>
