@@ -50,12 +50,11 @@ collision/gameplay risk. Existing assets are listed separately so they are not c
    - Footprint must match the existing heist colliders (26 m half-width, 30 m half-depth) or
      provide a matching collision proxy set.
 
-3. **Watchtower, 4 variants or one modular tower** (missing; four procedural box towers with
-   `turret.glb` on top).
-   - Current footprint ~6.6 x 15.4 x 6.6 m; detailed steel lattice, stairs/ladder, cabin,
-     searchlight, railings, hazard stripes, roof turret ring.
-   - LOD0 40k tris; LOD1 12k; LOD2 2k. Collision proxy: four legs + cabin box.
-   - Keep the existing `turret.glb` mount point and yaw pivot.
+3. **Watchtower, 4 variants or one modular tower** (supplied as `assets/models/props/control_tower.glb`;
+   four copies now replace the procedural corner watch posts, with `turret.glb` on each roof).
+   - Installed footprint ~8.5 x 15 x 8.5 m; steel lattice, stairs/ladder, cabin and railings.
+   - Keep the existing `turret.glb` roof mount and yaw pivot when revising the model.
+   - Optional polish: searchlight, hazard stripes, dedicated LOD1/LOD2 and a four-leg collision proxy.
 
 4. **Remote roadside shack and water-tower variants** (missing; 16 procedural shacks/towers).
    - 3 shack variants: 9 x 4 x 7 m corrugated/wood, porch, broken windows, roof damage;
@@ -123,7 +122,7 @@ collision/gameplay risk. Existing assets are listed separately so they are not c
 | `js/world.js` poles | 2 instanced box/cylinder pole sets | wired to `power_pole.glb`; add P0-7 wires |
 | `js/world.js` road markers | 400 emissive box posts | P0-7 delineator post |
 | `js/world.js` shacks/towers | 16 box shacks + cylinder tank towers | P0-4 variants |
-| `js/world.js` watchtowers | 4 box/cylinder towers | P0-3 modular watchtower |
+| `js/facility.js` watchtowers | replaced by `control_tower.glb` + `turret.glb` | done |
 | `js/world.js` central hangar | box shell, arch roof, box door, hazard canvas | P0-2 vault hangar kit |
 | `js/world.js` apron | flat 14 x 180 m box + flat dash boxes | P0-9 concrete/asphalt + decals |
 | `js/world.js` drums | 70 instanced cylinders | existing `oil_drum_rust.glb` |

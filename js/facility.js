@@ -133,7 +133,7 @@ export async function dressFacility(ctx, W){
       .setRotation({x: 0, y: Math.sin(ry / 2), z: 0, w: Math.cos(ry / 2)})
       .setFriction(.6));
   const obs = (x, z, hx, hz) => W.obs.push({x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz});
-  // Landmarks outside the wall are far from the sun shadow camera; skip their shadow pass.
+  // A few silhouette props sit beyond the sun-shadow camera; skip their shadow pass.
   const noCast = g => { g.traverse(o => { if(o.isMesh) o.castShadow = false; }); return g };
 
   const names = ["guard_booth","control_tower","radar_dish","silo_cluster","water_tower",
@@ -163,22 +163,29 @@ export async function dressFacility(ctx, W){
     obs(20, F + 99, 2.95, 1.95);
   }
 
-  // Landmarks outside the wall.
+  // Watchtowers use the tall commissioned control tower, not the old procedural
+  // four-leg cabins. Four inward-facing copies replace the perimeter watch posts
+  // and carry the detailed sentry turrets on their roof decks.
   if(M.control_tower){
-    noCast(put(M.control_tower, -112, F + 40, .35, 1, 8));
-    solid(3.6, 8.7, 3.6, -112, 16.7, F + 40); obs(-112, F + 40, 3.6, 3.6);
+    const towers=[[-84,F+84],[84,F+84],[-84,F-84],[84,F-84]];
+    for(const [tx,tz] of towers){
+      const ry=Math.atan2(-tx,F-tz);
+      put(M.control_tower,tx,tz,ry,.86,8);
+      solid(3.0,7.5,3.0,tx,15.5,tz);obs(tx,tz,3.0,3.0);
+    }
   }
   if(M.radar_dish){
-    noCast(put(M.radar_dish, -124, F + 58, -.55, 1, 8));
-    solid(2.8, 3.6, 2.6, -124, 11.6, F + 58); obs(-124, F + 58, 2.8, 2.6);
+    // Roof-mounted inside the compound, clear of the apron and the wall.
+    put(M.radar_dish,-62,F+30,Math.PI,.8,16.15);
   }
   if(M.silo_cluster){
     noCast(put(M.silo_cluster, 112, F - 42, .22, 1, 8));
     solid(9.2, 6.5, 7.6, 112, 14.5, F - 42); obs(112, F - 42, 9.2, 7.6);
   }
   if(M.water_tower){
-    noCast(put(M.water_tower, -118, F - 40, 0, 1, 8));
-    solid(4.6, 8.6, 4.6, -118, 16.6, F - 40); obs(-118, F - 40, 4.6, 4.6);
+    // Moved inside the west wall; the outside desert silhouette stays empty.
+    put(M.water_tower,-88,F-25,.35,.9,8);
+    solid(4.2,8.6,4.2,-88,16.6,F-25);obs(-88,F-25,4.2,4.2);
   }
   if(M.hangar){
     pad(142, F + 12, 30, 48, 8.05);

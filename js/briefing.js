@@ -10,7 +10,10 @@ export const BRIEF_LINES=[
   {file:"brief_06.mp3",hold:7.0,text:"Extraction comes in low over the ravine. If you are not flat out when she passes, she will not wait. Floor it.",sub:"HANDLER · EXTRACTION"}
 ];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let activeBriefing=null;
 export function playBriefing({name="Raptor",onDone=()=>{},onSkip=onDone}={}){
+  // A repeated click must never layer a second handler transmission over the first.
+  if(activeBriefing)return activeBriefing;
   const root=document.getElementById("briefingScreen"),vid=document.getElementById("briefVid"),
     text=document.getElementById("briefText"),sub=document.getElementById("briefSub"),
     step=document.getElementById("briefStep"),progress=document.getElementById("briefProgress"),
@@ -19,8 +22,8 @@ export function playBriefing({name="Raptor",onDone=()=>{},onSkip=onDone}={}){
   let cancelled=false,cur=null,timer=0;
   const clearTimer=()=>{if(timer){clearTimeout(timer);timer=0}};
   const stop=()=>{cancelled=true;clearTimer();try{cur&&cur.pause()}catch(e){}cur=null;try{vid.pause()}catch(e){}};
-  const finish=()=>{if(cancelled)return;stop();root.classList.add("hide");onDone()};
-  const skipNow=()=>{if(cancelled)return;stop();root.classList.add("hide");onSkip()};
+  const finish=()=>{if(cancelled)return;stop();activeBriefing=null;root.classList.add("hide");onDone()};
+  const skipNow=()=>{if(cancelled)return;stop();activeBriefing=null;root.classList.add("hide");onSkip()};
   skip.onclick=skipNow;
   const key=e=>{if(e.key==="Escape"){skipNow();removeEventListener("keydown",key)}};
   addEventListener("keydown",key);
@@ -64,5 +67,7 @@ export function playBriefing({name="Raptor",onDone=()=>{},onSkip=onDone}={}){
     for(let i=0;i<BRIEF_LINES.length;i++){const ok=await playLine(BRIEF_LINES[i],i);if(!ok)return}
     if(!cancelled){await wait(450);finish()}
   })();
-  return {cancel(){stop();removeEventListener("keydown",key);root.classList.add("hide")},skip:skipNow};
+  const api={cancel(){stop();activeBriefing=null;removeEventListener("keydown",key);root.classList.add("hide")},skip:skipNow};
+  activeBriefing=api;
+  return api;
 }

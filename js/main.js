@@ -10,11 +10,11 @@ import {rigVehicle,makeLoader,tryLoad} from "./models.js";
 import {createEditor} from "./editor.js";
 import {playBriefing} from "./briefing.js?v=20261204c";
 import {loadCanyon} from "./canyon.js";
-const BUILD="2026-12-04 intro-flow+ravine+pause";
+const BUILD="2026-12-04 intro-flow+quality+hud";
 function banner(t){const d=document.createElement("pre");d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99;background:#400;color:#fff;padding:12px;margin:0;white-space:pre-wrap;font:13px monospace";d.textContent=t;document.body.appendChild(d)}
 addEventListener("error",e=>banner("Script error: "+e.message+" ("+(e.filename||"").split("/").pop()+":"+e.lineno+")"));addEventListener("unhandledrejection",e=>banner("Error: "+(e.reason&&e.reason.stack||e.reason)));
-$("build").textContent="build "+BUILD;document.title="DROP ZONE – "+BUILD;
-const status=t=>{$("st").textContent+="\n"+t;window.__dzProg=Date.now()};
+document.title="DROP ZONE – "+BUILD;
+const status=t=>{window.__dzProg=Date.now();try{console.info("[dropzone] "+t)}catch(e){}};
 let FATALED=false;function FATAL(e){try{const s=(e&&e.stack)||(e&&e.message)||String(e);console.error("DZ FATAL:",e);if(FATALED)return;FATALED=true;const d=document.createElement("div");d.id="fatal";d.style.cssText="position:fixed;left:8px;bottom:8px;right:8px;max-height:46vh;overflow:auto;z-index:99999;background:rgba(40,2,0,.94);color:#ffc0b0;border:2px solid #ff5a3a;padding:10px 12px;font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre-wrap;border-radius:6px";d.textContent="DROP ZONE ERROR (send me this text)\n"+String(s).slice(0,1800);document.body.appendChild(d)}catch(_){}}globalThis.__dzFatal=FATAL;
 addEventListener("error",ev=>FATAL(ev.error||ev.message||ev));
 addEventListener("unhandledrejection",ev=>FATAL(ev.reason||"promise rejected"));
@@ -44,7 +44,7 @@ function applyMeshOnly(){if(!MESH_ONLY)return;
   });
   sky.visible=false;scene.background=new THREE.Color(0x7d8b99);scene.fog=new THREE.Fog(0x7d8b99,900,3800);
   renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=false;
-  try{FX.dust.pts.visible=false;FX.fire.pts.visible=false;FX.locked=true;FX.tier=0}catch(e){}
+  try{FX.dust.pts.visible=false;FX.fire.pts.visible=false;FX.locked=true;FX.tier=0;FX.applyTier?.(0)}catch(e){}
 }
 const CFG={flip:true,mass:1200};
 let NAME="Raptor";try{NAME=localStorage.getItem("dz_name")||NAME}catch(e){}
@@ -71,6 +71,19 @@ const ctx={THREE,RAPIER,world,scene,renderer,cam,headless:HEADLESS,sunLight:sun,
 const A=createAudio({status});ctx.A=A;
 const FX=await initFX(ctx);ctx.FX=FX;
 if(SOFT||location.search.includes("nofx")){FX.locked=true;FX.applyTier(0)}
+const Q_NAMES=["lowest","low","normal","high","max"],Q_LABEL=["LOWEST","LOW","NORMAL","HIGH","MAX"];
+let qualityName=(()=>{try{const s=localStorage.getItem("dz_quality");return Q_NAMES.includes(s)?s:"normal"}catch(e){return "normal"}})();
+function applyQuality(name,save=true){
+  const i=Math.max(0,Q_NAMES.indexOf(name));qualityName=Q_NAMES[i]||"normal";
+  if(save){try{localStorage.setItem("dz_quality",qualityName)}catch(e){}}
+  document.querySelectorAll("[data-q]").forEach(b=>b.classList.toggle("sel",b.dataset.q===qualityName));
+  const hints={lowest:"No post-processing. Lowest resolution. Best for old laptops.",low:"Light post grade, no shadows. A quick desert run.",normal:"Full colour grade, soft shadows and native resolution.",high:"Bloom, 3K shadows and a richer cinematic grade.",max:"Heat-haze shaders, halation, 4K shadows, GTAO, full bloom and supersampling."};
+  const hint=$("qualityHint");if(hint)hint.textContent=hints[qualityName];
+  if(FX&&FX.setQuality)FX.setQuality(i);
+  if(globalThis.__g&&globalThis.__g.FX)globalThis.__g.FX.qualityName=qualityName;
+}
+applyQuality(qualityName,false);
+document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>applyQuality(b.dataset.q)));
 let STATS=location.search.includes("stats"),revealPending=false;if(STATS)document.body.classList.add("stats");
 addEventListener("keydown",e=>{if(e.code==="F3"){STATS=!STATS;document.body.classList.toggle("stats",STATS);renderer.info.autoReset=!STATS}});
 const ST={a:0,n:0,t:0};renderer.info.autoReset=!STATS;
@@ -145,7 +158,7 @@ let CTRL={mode:null};try{CTRL.mode=localStorage.getItem("dz_control")||null}catc
 addEventListener("keydown",e=>{if(e.target.id==="nm")return;if(globalThis.__dzEditorActive&&e.code!=="F2"&&e.code!=="Escape")return;if(globalThis.__dzEditorActive&&e.code==="Escape")return;if(e.code==="Escape"||e.code==="KeyP"){if(!e.repeat)togglePause();return}if(S.paused)return;keys[e.code]=true;if(e.code==="Space"){e.preventDefault();space()}if(e.code==="KeyR")restartKey();if(e.code==="KeyM")A.mute();if(e.code==="KeyC")S.camMode=(S.camMode+1)%3;if(!e.repeat){if(e.code==="KeyQ")dodge(1);if(e.code==="KeyE")dodge(-1)}});addEventListener("keyup",e=>keys[e.code]=false);
 const uiOpen=()=>!!(document.querySelector(".flow:not(.hide)")||S.paused);
 const canDrive=()=>playing()||S.phase==="READY";
-function lockMouse(){if(CTRL.mode!=="mouse"||!canDrive()||uiOpen())return;try{if(document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.()}catch(e){}}
+function lockMouse(){if(CTRL.mode!=="mouse"||!canDrive()||uiOpen())return;try{if(document.pointerLockElement!==renderer.domElement){const p=renderer.domElement.requestPointerLock?.();if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
 addEventListener("mousedown",e=>{if(globalThis.__dzEditorActive)return;if(e.target.closest&&e.target.closest(".flow,#pause"))return;if(e.button===0)keys.Mouse0=true;if(e.button===2)keys.Mouse2=true;if(CTRL.mode==="mouse"&&canDrive())lockMouse()});
 addEventListener("mouseup",e=>{if(e.button===0)keys.Mouse0=false;if(e.button===2)keys.Mouse2=false});
 addEventListener("contextmenu",e=>{if(CTRL.mode==="mouse"&&canDrive()&&!e.target.closest(".flow,#pause"))e.preventDefault()});
@@ -187,11 +200,13 @@ function paGlue(){body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased,t
 function paRelease(){if(S.paGlued){body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);body.setLinvel({x:0,y:0,z:-PA_V},true);S.paGlued=false}}
 const G=9.81,FB={x:0,y:0,z:0,roll:0,pitch:0,yaw:0,t:0,ramp:-1.5,free:false,fly:0,sp:undefined,mode:"cruise",catchT:0};
 const tipOff=pt=>-1.9*Math.cos(pt)-37*Math.sin(pt);
-const PZT=Z.cliff-41,PLANE_CRUISE=32,CATCH_SPEED=36;
+const PZT=Z.cliff-41,PLANE_CRUISE=30,CATCH_SPEED=34;
+// A C-17 ramp swings 90 degrees from its stowed vertical pose to the open lip.
+const RAMP_CLOSED=-1.5,RAMP_OPEN_90=RAMP_CLOSED+Math.PI/2;
 let PLANE_V=42;
 function followPlane(c,cv,dt){FB.t+=dt;const win=S.phase==="WIN";
-  if(FB.free){FB.fly+=3*dt;FB.y+=FB.fly*dt;FB.z-=FB.fly*3*dt;FB.ramp=lerp(FB.ramp,-1.5,1-Math.exp(-1.2*dt));FB.yaw=lerp(FB.yaw||0,0,1-Math.exp(-dt));return}
-  if(win){if(FB.sp===undefined)FB.sp=FB.vp||PLANE_V;FB.sp=Math.max(0,FB.sp-8*dt);FB.z-=FB.sp*dt;FB.yaw=lerp(FB.yaw||0,0,1-Math.exp(-.8*dt));if(FB.sp<.5){FB.pitch=lerp(FB.pitch,0,1-Math.exp(-.4*dt));FB.roll=lerp(FB.roll,0,1-Math.exp(-.4*dt))}FB.ramp=lerp(FB.ramp,S.closing?-1.5:-.8,1-Math.exp(-1.2*dt));return}
+  if(FB.free){FB.fly+=3*dt;FB.y+=FB.fly*dt;FB.z-=FB.fly*3*dt;FB.ramp=lerp(FB.ramp,RAMP_CLOSED,1-Math.exp(-1.2*dt));FB.yaw=lerp(FB.yaw||0,0,1-Math.exp(-dt));return}
+  if(win){if(FB.sp===undefined)FB.sp=FB.vp||PLANE_V;FB.sp=Math.max(0,FB.sp-8*dt);FB.z-=FB.sp*dt;FB.yaw=lerp(FB.yaw||0,0,1-Math.exp(-.8*dt));if(FB.sp<.5){FB.pitch=lerp(FB.pitch,0,1-Math.exp(-.4*dt));FB.roll=lerp(FB.roll,0,1-Math.exp(-.4*dt))}FB.ramp=lerp(FB.ramp,S.closing?RAMP_CLOSED:RAMP_OPEN_90,1-Math.exp(-1.2*dt));return}
   // The C-17 does not hover, park or steer toward the player. It flies a fixed
   // extraction line at cruise speed; the player has to stay flat out to catch it.
   const dz=FB.z-PZT,ground=Math.max(terrain(FB.x,FB.z),8);
@@ -209,9 +224,9 @@ function followPlane(c,cv,dt){FB.t+=dt;const win=S.phase==="WIN";
   const lowY=Math.max(bayY,ground+11*sm(0,110,dz));
   const targetY=lerp(ground+40,lowY,descent)+Math.sin(FB.t*.55)*1.4*(1-descent);
   FB.z-=FB.vp*dt;FB.y+=clamp((targetY-FB.y)*(1.6+2.2*descent),-28,20)*dt;
-  FB.ramp=lerp(FB.ramp,dz<420?.21:-1.5,1-Math.exp(-1.4*dt));
+  FB.ramp=lerp(FB.ramp,dz<520?RAMP_OPEN_90:RAMP_CLOSED,1-Math.exp(-1.4*dt));
   FB.mode=descent<.35?"high_cruise":descent<.9?"descending":dz>0?"low_cruise":"catching"}
-function spawnPlane(){PB.visible=true;FB.free=false;FB.fly=0;FB.t=0;FB.ramp=-1.5;FB.roll=0;FB.pitch=0;FB.yaw=0;FB.sp=undefined;FB.mode="high_cruise";FB.catchT=0;
+function spawnPlane(){PB.visible=true;FB.free=false;FB.fly=0;FB.t=0;FB.ramp=RAMP_CLOSED;FB.roll=0;FB.pitch=0;FB.yaw=0;FB.sp=undefined;FB.mode="high_cruise";FB.catchT=0;
   const bt=body.translation();
   PLANE_V=Math.max(38,CAL.vTop*.95);
   // Put her ahead, descending toward the rim. She never circles back, waits or
@@ -233,7 +248,7 @@ function placeInBay(){sim.setPose(0,PA.position.y+PA_CAR_Y-padY,PA.position.z+8,
 function syncCar(){const t=body.translation(),q=body.rotation();p.set(t.x,t.y,t.z);car.position.set(t.x,t.y,t.z);car.quaternion.set(q.x,q.y,q.z,q.w)}
 function newGame(){En.clearAll();En.resetScript();unglue();paRelease();collIdx=0;S.lives=S.mode==="hard"?1:3;H.setStep(0);S.objKey="";S.objDetail="";
   Object.assign(S,{phase:"INTRO",phaseT:0,hp:100,ts:1,cp:null,timer:0,timerOn:false,fin:false,finT:0,failT:0,rampOpen:false,time:0,closing:false,stopT:0,inBay:0,paFly:false,paT:0,flipT:0,slow:0,line:0,lineT:0,exit:0,blendK:1,coll:-1,fires:[],rearOpen:false,kills:0,spawnT:0,coreT:0,codes:false,paHover:true,paHT:0,heat:0,over:false,dashCd:0,iUntil:0,crashT:0});
-  PA.visible=true;PA.position.set(0,padY,40);PA.rotation.set(0,0,0);PA.ramp.rotation.x=-1.5;PB.visible=false;FB.free=false;core.visible=coreRing.visible=true;rearCol(true);W.doors.rear.position.y=W.doors.rear.userData.baseY;setAlarm(false);
+  PA.visible=true;PA.position.set(0,padY,40);PA.rotation.set(0,0,0);PA.ramp.rotation.x=RAMP_CLOSED;PB.visible=false;FB.free=false;core.visible=coreRing.visible=true;rearCol(true);W.doors.rear.position.y=W.doors.rear.userData.baseY;setAlarm(false);
   placeInBay();paGlue();T.reset();setObj(null);$("msg").className="";$("brief").style.opacity=0;prompt_("");$("sub").textContent="";S.q=[];S.cb=null;S.subOn=false;FX.u.fade=1;A.setMood("intro");
   msg("DROP ZONE",S.mode==="hard"?"HARD MODE – no checkpoints":"Bounce Back","good",5200)}
 function openDoor(){if(S.rampOpen)return;S.rampOpen=true;A.door()}
@@ -342,8 +357,8 @@ function trainTick(){
     else if(e==="lost"&&!S.codes&&playing())fail("The train got away.")}}
 function update(dt,rdt){
   S.phaseT+=rdt;S.lineT+=rdt;S.t+=rdt;dialogue(rdt);readInput(rdt);
-  PA.ramp.rotation.x=lerp(PA.ramp.rotation.x,S.rampOpen?-.8:-1.5,1-Math.exp(-.55*rdt));
-  const doorOpen=PA.ramp.rotation.x>-.95,ph=S.phase;
+  PA.ramp.rotation.x=lerp(PA.ramp.rotation.x,S.rampOpen?RAMP_OPEN_90:RAMP_CLOSED,1-Math.exp(-.55*rdt));
+  const doorOpen=PA.ramp.rotation.x>RAMP_CLOSED+.12,ph=S.phase;
   if(ph==="INTRO"){S.ctl=park;if(S.phaseT>4.6)toReady()}else if(ph==="BRIEF")S.ctl=park;
   else if(ph==="READY"){S.ctl=doorOpen?inp:park;if(doorOpen&&S.paGlued&&(inp.brk>.2||inp.thr>.2))paRelease();prompt_(doorOpen&&S.exit<2?"HOLD  S  TO REVERSE OUT":"");const lz=p.z-PA.position.z;
     if(doorOpen&&lz>26&&!S.exit){S.exit=1;S.slow=1.9}
@@ -394,7 +409,7 @@ function update(dt,rdt){
   PL.alive=playing();En.update(dt,PL,playing()||ph==="WIN"&&false);
   sun.position.set(p.x+sunDir.x*220,p.y+sunDir.y*220,p.z+sunDir.z*220);sun.target.position.set(p.x,p.y,p.z);sky.position.set(p.x,0,p.z);
   const target=ph==="FAIL"?.4:ph==="WIN"?.5:S.fin?.28:(S.slow>0?(S.phase==="ESCAPE"?.25:.3):1);S.ts=lerp(S.ts,target,Math.min(1,rdt*6));
-  renderer.toneMappingExposure=lerp(renderer.toneMappingExposure,(S.rampOpen&&ph!=="DRIVE")?EXPO*1.12:EXPO,rdt*.8)}
+  renderer.toneMappingExposure=lerp(renderer.toneMappingExposure,((S.rampOpen&&ph!=="DRIVE")?EXPO*1.12:EXPO)*(FX.tier>=4?1.12:1),rdt*.8)}
 const shot={pos:new V3(),look:new V3(),fov:50,roll:0},camPos=new V3(),camLook=new V3(),tmp=new V3(),P0=PA.position;
 const bayW=(x,y,z)=>tmp.set(P0.x+x,P0.y+y,P0.z+z).clone();
 const ease=t=>t*t*(3-2*t);
@@ -426,8 +441,8 @@ function camBlocked(ax,ay,az,bx,by,bz){try{
   const h=world.castRay(_camRay,d-.25,true,undefined,undefined,undefined,body);if(!h)return 0;
   const t=h.timeOfImpact!==undefined?h.timeOfImpact:h.toi;return t>0?t:0}catch(e){return 0}}
 function updateCam(dt){const ph=S.phase;let cine=false,occSnap=false;
-  if(ph==="TITLE"){const a=Math.sin(S.t*.16)*.6,rr=3.45+Math.sin(S.t*.11)*.2;shot.pos.set(p.x+Math.sin(a)*rr,p.y+1.42+Math.sin(S.t*.33)*.05,p.z-Math.cos(a)*rr);shot.look.set(p.x,p.y+.6,p.z);shot.fov=48;cine=true;camPos.copy(shot.pos);camLook.copy(shot.look)}
-  else if(directorShot()){cine=true;camPos.copy(shot.pos);camLook.copy(shot.look);S.camYaw=PL.yaw;S.blendK=0}
+  // Start cards are pure DOM art; the old TITLE orbit was removed with the 3D start screen.
+  if(directorShot()){cine=true;camPos.copy(shot.pos);camLook.copy(shot.look);S.camYaw=PL.yaw;S.blendK=0}
   else{S.blendK=Math.min(1,S.blendK+dt*.55);const F2=sim.frame(),hs=PL.speed,fsp=sim.fwdSpeed;
     const vyaw=hs>6&&fsp>0?Math.atan2(-v.x,-v.z):PL.yaw;S.camYaw=angLerp(S.camYaw,angLerp(PL.yaw,vyaw,clamp((hs-8)/22,0,.4)),1-Math.exp(-3.4*dt));
     const m=S.camMode,fx=-Math.sin(S.camYaw),fz=-Math.cos(S.camYaw),speedT=clamp(hs/55,0,1),dist=[4.15+Math.min(hs,55)*.028,5.7+speedT*2,0][m],ht=[1.82+Math.min(hs,55)*.012,2.42,0][m],camSide=clamp(sim.steer*.85+(v.x*F2.l.x+v.z*F2.l.z)*.018,-1.6,1.6),pp=m===2?tmp.set(p.x+F2.f.x*.9+F2.u.x*.55,p.y+F2.f.y*.9+.55,p.z+F2.f.z*.9+F2.u.z*.55).clone():tmp.set(p.x-fx*dist+Math.cos(S.camYaw)*camSide,p.y+ht,p.z-fz*dist-Math.sin(S.camYaw)*camSide).clone();
@@ -459,6 +474,19 @@ function hud(rdt){const sp=PL.speed;$("hp").firstChild.style.width=clamp(S.hp,0,
   HUD.update(Math.abs(sim.fwdSpeed)*3.6,clamp((sim.rpm-1000)/6000,0,1),sim.revMode?"R":sim.gear);$("hpv").textContent=Math.max(0,Math.round(S.hp));HUD.setLives(S.lives,S.mode==="hard"?1:3);HUD.setKills(S.kills);HUD.setClock(S.time);
   if(S.obj){const d=Math.hypot(S.obj.x-p.x,S.obj.z-p.z),pg=p.z-(FB.z+37),pl=(PB.visible&&S.phase==="ESCAPE"&&!S.glued)?`  ·  plane tail ${Math.round(Math.abs(pg))} m ${pg>0?"ahead":"behind"}`:"";$("objd").textContent=Math.round(d)+" m"+(S.objDetail?"  ·  "+S.objDetail:"")+pl;marker.visible=true;marker.position.set(S.obj.x,terrain(S.obj.x,S.obj.z)+140,S.obj.z)}else{$("objd").textContent="";marker.visible=false}
   $("timer").innerHTML=S.timerOn?`<small>FACILITY DETONATION</small>${Math.floor(Math.max(0,S.timer)/60)}:${String(Math.floor(Math.max(0,S.timer)%60)).padStart(2,"0")}`:"";
+  const sh=$("speedhud"),showing=PB.visible&&(S.phase==="ESCAPE"||S.phase==="WIN");
+  sh.classList.toggle("on",!!showing);
+  if(showing){
+    const kmh=Math.max(0,PL.speed*3.6),target=Math.max(1,(FB.vp||PLANE_CRUISE)*3.6),catchK=CATCH_SPEED*3.6,scaleMax=Math.max(170,Math.ceil((catchK+40)/10)*10);
+    const caught=kmh>=catchK+.5,delta=kmh-target,fill=$("shFill");
+    $("shYou").textContent=Math.round(kmh);$("shPlane").textContent=Math.round(target);$("shCatch").textContent=Math.round(catchK);
+    fill.style.width=Math.min(100,kmh/scaleMax*100)+"%";
+    fill.className=caught?"catch":delta<-14?"bad":"";
+    $("shPlaneMark").style.left=Math.min(100,target/scaleMax*100)+"%";
+    $("shCatchMark").style.left=Math.min(100,catchK/scaleMax*100)+"%";
+    const st=$("shState");st.textContent=caught?"CATCH WINDOW":delta<0?"TOO SLOW":"CLOSE THE GAP";st.className=caught?"":"bad";
+    $("shDelta").textContent=(delta>=0?"+":"")+Math.round(delta)+" km/h vs plane";
+  }
   $("timer").className=S.timerOn&&S.timer<8?"gm hot":"gm";const hb=$("hbar");if(S.phase==="INFIL"&&H.step===1){hb.style.display="block";hb.firstChild.style.width=H.hack*100+"%"}else if(S.phase==="DRIVE"&&T.armed&&!S.codes&&T.state!=="gone"){hb.style.display="block";hb.firstChild.style.width=T.link*100+"%"}else hb.style.display="none";
   let sl=0;for(let i=0;i<sim.n;i++)sl=Math.max(sl,sim.slip[i]);
   A.engine(sim.rpm,sim.thr,sp,sim.gnd>0,sl,S.phase==="INTRO"||S.phase==="BRIEF"||(S.phase==="READY"&&S.exit<2),playing()||S.phase==="READY"||S.phase==="DROP");
@@ -469,15 +497,15 @@ function hud(rdt){const sp=PL.speed;$("hp").firstChild.style.width=clamp(S.hp,0,
     {cam.updateMatrixWorld(true);k.project(cam);if(k.z<1&&k.z>-1){xh.style.display="block";xh.style.left=(k.x*.5+.5)*innerWidth+"px";xh.style.top=(-k.y*.5+.5)*innerHeight+"px";xh.className=t?"t":""}else xh.style.display="none"}}else xh.style.display="none"}
 const XV=new V3();
 $("nm").value=NAME==="Raptor"?"":NAME;
-const flowIds=["intro","title","controlsScreen","briefingScreen"],fadeEl=$("fade");
-let titleTimer=0,briefing=null,gameStarted=false,audioStarted=false,flowBusy=false,introSeen=false;
+const flowIds=["intro","title","themeScreen","controlsScreen","briefingScreen"],fadeEl=$("fade");
+let titleTimer=0,briefing=null,briefingStarting=false,gameStarted=false,audioStarted=false,flowBusy=false,introSeen=false;
 const hideFlow=()=>{for(const id of flowIds){const el=$(id);if(el){el.classList.add("hide");if(id==="intro"){try{$("introVid").pause()}catch(e){}}}}};
 function transitionTo(id,after){if(flowBusy)return;flowBusy=true;fadeEl.classList.add("on");
   setTimeout(()=>{hideFlow();if(id){const el=$(id);if(el)el.classList.remove("hide")}try{after&&after()}catch(e){FATAL(e)}
     setTimeout(()=>{fadeEl.classList.remove("on");flowBusy=false},80)},650)}
 function updateTitleButton(){const b=$("titleNext");if(!b)return;b.disabled=!globalThis.__dzReady;b.textContent=globalThis.__dzReady?"CONTINUE  \u25b8":"LOADING ASSETS\u2026"}
-function showTitle(){hideFlow();$("title").classList.remove("hide");updateTitleButton();clearTimeout(titleTimer);
-  titleTimer=setTimeout(()=>{if(!$("title").classList.contains("hide"))goControls()},13000)}
+function showTitle(){hideFlow();$("title").classList.remove("hide");updateTitleButton();clearTimeout(titleTimer)}
+function showTheme(){clearTimeout(titleTimer);transitionTo("themeScreen",()=>{try{$("themeNext").focus({preventScroll:true})}catch(e){}})}
 function introDone(){if(introSeen)return;introSeen=true;try{$("introVid").pause()}catch(e){}
   transitionTo("title",showTitle)}
 function skipIntro(){introDone()}
@@ -494,18 +522,20 @@ function chooseControl(mode){CTRL.mode=mode;try{localStorage.setItem("dz_control
 function syncPauseControls(){const mouse=CTRL.mode==="mouse";$("pCtrlMouse")?.classList.toggle("sel",mouse);$("pCtrlKeys")?.classList.toggle("sel",!mouse);
   const k=document.querySelector("#pause .pkeys");if(k)k.innerHTML=mouse?"<b>LMB</b> accelerate · <b>RMB</b> brake / reverse · <b>MOVE MOUSE</b> steer<br><b>F</b> machine gun · <b>SPACE</b> handbrake · <b>Q / E</b> dodge-hop<br><b>C</b> camera · <b>R</b> checkpoint · <b>M</b> mute · <b>P / ESC</b> pause":"<b>W/S</b> gas / brake-reverse · <b>A/D</b> steer · <b>SPACE</b> handbrake<br><b>LMB / F</b> machine gun · <b>Q / E</b> dodge-hop · <b>C</b> camera<br><b>R</b> checkpoint · <b>M</b> mute · <b>P / ESC</b> pause"}
 function bootAudio(){if(audioStarted)return;audioStarted=true;A.init().catch(e=>console.warn("audio init:",e))}
-function beginBriefing(){if(briefing)return;NAME=$("nm").value.trim()||"Raptor";try{localStorage.setItem("dz_name",NAME)}catch(e){}
-  bootAudio();transitionTo("briefingScreen",()=>{
-    briefing=playBriefing({name:NAME,onDone:beginGame,onSkip:beginGame});
+function beginBriefing(){if(briefing||briefingStarting)return;briefingStarting=true;NAME=$("nm").value.trim()||"Raptor";try{localStorage.setItem("dz_name",NAME)}catch(e){}
+  bootAudio();setTimeout(()=>{briefingStarting=false},1400);transitionTo("briefingScreen",()=>{
+    // playBriefing is also a singleton: a double-click or a repeated transition
+    // returns the same live briefing instead of starting the handler twice.
+    briefing=playBriefing({name:NAME,onDone:beginGame,onSkip:beginGame});briefingStarting=false;
   })}
 function beginGame(){if(gameStarted)return;gameStarted=true;briefing=null;clearTimeout(titleTimer);
   transitionTo(null,()=>{try{newGame()}catch(e){FATAL(e)};revealPending=false;
-    if(CTRL.mode==="mouse")setTimeout(()=>{try{renderer.domElement.requestPointerLock?.()}catch(e){}},300)})}
+    if(CTRL.mode==="mouse")setTimeout(()=>{try{const p=renderer.domElement.requestPointerLock?.();if(p&&p.catch)p.catch(()=>{})}catch(e){}},300)})}
 $("nm").value=NAME==="Raptor"?"":NAME;
 $("bE").onclick=()=>{S.mode="easy";$("bE").className="sel";$("bH").className=""};$("bH").onclick=()=>{S.mode="hard";$("bH").className="sel";$("bE").className=""};
 document.querySelectorAll("[data-control]").forEach(b=>b.onclick=()=>chooseControl(b.dataset.control));
-$("ctrlNext").onclick=beginBriefing;$("ctrlBack").onclick=()=>{clearTimeout(titleTimer);transitionTo("title",showTitle)};
-$("titleNext").onclick=goControls;$("skipIntro").onclick=skipIntro;
+$("ctrlNext").onclick=beginBriefing;$("ctrlBack").onclick=()=>{clearTimeout(titleTimer);transitionTo("themeScreen",()=>{})};
+$("titleNext").onclick=showTheme;$("themeBack").onclick=()=>{clearTimeout(titleTimer);transitionTo("title",showTitle)};$("themeNext").onclick=goControls;$("skipIntro").onclick=skipIntro;
 try{$("introVid").addEventListener("ended",introDone);$("introVid").addEventListener("error",introDone);
   if(location.search.includes("skipintro")){introSeen=true;$("intro").classList.add("hide");showTitle()}
   else{const v=$("introVid");v.load();v.play().catch(()=>{});setTimeout(()=>{if(!introSeen&&v.readyState<2)introDone()},4500)}
@@ -530,8 +560,10 @@ function frameStep(now){if(last===null)last=now;const rawMs=now-last,rdt=Math.mi
 if(STATS)renderer.info.reset();
 if(PERF){PERF.a+=rawMs;PERF.n++;PERF.t+=rawMs;if(PERF.t>1000){const ri=renderer.info.render;document.title=`DZ ${(PERF.a/PERF.n)|0}ms ${(1000/(PERF.a/PERF.n))|0}fps calls ${ri.calls} tris ${(ri.triangles/1000)|0}k`;PERF.a=0;PERF.n=0;PERF.t=0}}
   if(S.paused){editor.update();FX.render(0);return}
-  if(S.phase!=="TITLE"){update(rdt*S.ts,rdt);FX.u.fade=Math.max(0,FX.u.fade-rdt*.5)}
-  else{S.t+=rdt;FX.update(rdt)}
+  // Start cards are art, not a live 3D backdrop. Skip the scene render until the
+  // player actually drops in; this also stops the title orbit from burning GPU.
+  if(S.phase==="TITLE"){S.t+=rdt;FX.update(rdt);return}
+  update(rdt*S.ts,rdt);FX.u.fade=Math.max(0,FX.u.fade-rdt*.5)
   W.tick(rdt);W.perimeterTick?.(rdt);try{W.cullTick(cam.position)}catch(e){}const dtc=S.phase==="TITLE"?rdt:rdt;if(editor.active)editor.update();else updateCam(dtc);
   if(S.phase!=="TITLE")FX.dust.emit(cam.position.x+rnd(-30,30),cam.position.y+rnd(-6,6),cam.position.z+rnd(-30,30),.5+rnd(-.2,.2),rnd(-.05,.05),rnd(-.2,.2),.18,5,{r:1,g:.86,b:.6,grow:.1,drag:.1,alpha:.14});
   if(S.phase!=="TITLE"){radar();hud(rdt)}

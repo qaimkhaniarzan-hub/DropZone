@@ -45,25 +45,42 @@ const comp=new EffectComposer(renderer,rt);comp.addPass(new RenderPass(scene,cam
 const gtao=new GTAOPass(scene,cam,rt.width,rt.height);gtao.output=GTAOPass.OUTPUT.Default;gtao.blendIntensity=.95;gtao.enabled=false;comp.addPass(gtao);
     const bloom=new UnrealBloomPass(new THREE.Vector2(size.x*.5,size.y*.5),.32,.55,1.02);comp.addPass(bloom);
 const bokeh=new BokehPass(scene,cam,{focus:24,aperture:.0009,maxblur:.0075});bokeh.enabled=false;
-    const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},blur:{value:0},fade:{value:0},flash:{value:0},vig:{value:.42},grain:{value:.045},ca:{value:.0016},sat:{value:1.08}},
+    const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},blur:{value:0},fade:{value:0},flash:{value:0},vig:{value:.42},grain:{value:.045},ca:{value:.0016},sat:{value:1.08},heat:{value:0},boost:{value:0}},
       vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader:`uniform sampler2D tDiffuse;uniform float time,blur,fade,flash,vig,grain,ca,sat;varying vec2 vUv;
+      fragmentShader:`uniform sampler2D tDiffuse;uniform float time,blur,fade,flash,vig,grain,ca,sat,heat,boost;varying vec2 vUv;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+time)*43758.5453);}
       void main(){vec2 c=vUv-.5;float d=length(c);vec3 col=vec3(0.);
-        float b=blur*.07;for(int i=0;i<10;i++){float k=1.-b*float(i)/10.*(0.28+smoothstep(.10,.58,d)*2.3);vec2 uv=c*k+.5;vec2 o=c*ca*(1.+d*4.);col+=vec3(texture2D(tDiffuse,uv+o).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-o).b);}col/=10.;
+        vec2 warp=vec2(sin(vUv.y*95.+time*2.0),cos(vUv.x*73.-time*1.6))*heat*smoothstep(.05,.8,d);
+        vec2 uv0=vUv+warp;
+        float b=blur*.07;for(int i=0;i<10;i++){float k=1.-b*float(i)/10.*(0.28+smoothstep(.10,.58,d)*2.3);vec2 uv=c*k+.5;vec2 o=c*ca*(1.+d*4.);col+=vec3(texture2D(tDiffuse,uv0+o).r,texture2D(tDiffuse,uv0).g,texture2D(tDiffuse,uv0-o).b);}col/=10.;
         float l=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(l),col,sat);
         col=mix(col*vec3(.97,1.0,1.03),col*vec3(1.05,1.0,.93),smoothstep(.1,.9,l));
+        if(boost>.01){
+          vec3 halo=texture2D(tDiffuse,uv0+vec2(.004,0.)).rgb+texture2D(tDiffuse,uv0-vec2(.004,0.)).rgb;
+          col+=halo*.045*boost;
+          vec3 edge=col*4.-texture2D(tDiffuse,uv0+vec2(.002,0.)).rgb-texture2D(tDiffuse,uv0-vec2(.002,0.)).rgb-texture2D(tDiffuse,uv0+vec2(0.,.002)).rgb-texture2D(tDiffuse,uv0-vec2(0.,.002)).rgb;
+          col+=edge*.055*boost;
+          col=pow(max(col,0.),vec3(.955,1.01,1.075));
+        }
         col=clamp(col,0.,1.);col=col*col*(3.-2.*col)*.25+col*.75;
         col*=1.-vig*smoothstep(.25,.85,d*1.25);col+=(h(vUv*1000.)-.5)*grain;
         col=mix(col,vec3(1.),flash);col*=1.-fade;gl_FragColor=vec4(col,1.);}`});
 comp.addPass(new OutputPass());comp.addPass(grade);FX.post={comp,grade,bloom,gtao,bokeh};
-FX.applyTier=t=>{if(FX.locked)t=0;t=Math.max(0,Math.min(2,t|0));if(t===FX.tier&&FX._applied)return;FX.tier=t;FX._applied=true;
- const d=Math.min(devicePixelRatio,t===0?.6:t===1?.85:1);
- renderer.setPixelRatio(d);if(FX.post){FX.post.bloom.enabled=t>=2;FX.post.comp.setSize(Math.round(innerWidth*d),Math.round(innerHeight*d))}
- renderer.shadowMap.enabled=t>=1;if(FX.onTier)FX.onTier(t)};
-FX.applyTier(FX.tier);
-FX.resize2=()=>{const d=Math.min(devicePixelRatio,FX.tier===0?.6:FX.tier===1?.85:1);if(FX.post)FX.post.comp.setSize(Math.round(innerWidth*d),Math.round(innerHeight*d));FX.resize()};addEventListener("resize",FX.resize2)}catch(e){console.warn("post-processing disabled:",e)}}
-FX.render=(dt)=>{try{if(FX.post&&FX.tier>0){const u=FX.u,g=FX.post.grade.uniforms;g.time.value=(g.time.value+dt)%100;g.blur.value=u.blur;g.fade.value=u.fade;g.flash.value=u.flash;g.vig.value=u.vig;g.grain.value=u.grain;g.ca.value=u.ca;g.sat.value=u.sat;FX.post.bloom.enabled=FX.tier>=2;FX.post.comp.render(dt)}else renderer.render(scene,cam)}catch(e){FX.locked=true;FX.tier=0;try{renderer.render(scene,cam)}catch(_){}}};
+FX.quality=1;
+ FX.applyTier=t=>{if(FX.locked)t=0;t=Math.max(0,Math.min(4,t|0));if(t===FX.tier&&FX._applied)return;FX.tier=t;FX._applied=true;
+ const d=[.55,.72,1,1.25,1.5][t];
+ renderer.setPixelRatio(Math.min(d,2));
+ if(FX.post){FX.post.comp.setSize(Math.round(innerWidth*Math.min(d,2)),Math.round(innerHeight*Math.min(d,2)));FX.post.bloom.enabled=t>=3;FX.post.gtao.enabled=t>=4;
+   FX.post.bloom.strength=t>=4?.58:t>=3?.5:.34;FX.post.bloom.radius=t>=4?.72:t>=3?.62:.55;FX.post.bloom.threshold=t>=4?1.05:t>=3?.92:1.02}
+ renderer.shadowMap.enabled=t>=2;
+ const sun=ctx.sunLight;if(sun){const sm=[512,1024,2048,3072,4096][t];if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.set(sm,sm);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+ FX.u.vig=[.3,.34,.4,.46,.54][t];FX.u.grain=[.015,.02,.03,.04,.05][t];FX.u.sat=[1.05,1.12,1.2,1.28,1.36][t];FX.u.caBoost=[0,0,.0002,.0007,.0013][t];
+ if(FX.onTier)FX.onTier(t)};
+ FX.setQuality=q=>{q=Math.max(0,Math.min(4,q|0));FX.quality=q;FX.qualityLocked=true;FX.applyTier(q)};
+ FX.applyTier(FX.tier);
+ FX.resize2=()=>{const d=[.55,.72,1,1.25,1.5][FX.tier]||1;renderer.setPixelRatio(Math.min(d,2));if(FX.post)FX.post.comp.setSize(Math.round(innerWidth*Math.min(d,2)),Math.round(innerHeight*Math.min(d,2)));FX.resize()};addEventListener("resize",FX.resize2)}catch(e){console.warn("post-processing disabled:",e)}}
+FX.render=(dt)=>{try{if(FX.post&&FX.tier>0){const u=FX.u,g=FX.post.grade.uniforms,t=FX.tier;g.time.value=(g.time.value+dt)%100;g.blur.value=u.blur;g.fade.value=u.fade;g.flash.value=u.flash;g.vig.value=u.vig;g.grain.value=u.grain;g.ca.value=u.ca+(u.caBoost||0);g.sat.value=u.sat;g.heat.value=t>=4?.00055:0;g.boost.value=t>=4?1:0;FX.post.bloom.enabled=t>=3;FX.post.gtao.enabled=t>=4;FX.post.comp.render(dt)}else renderer.render(scene,cam)}catch(e){FX.locked=true;FX.tier=0;try{renderer.render(scene,cam)}catch(_){}}};
 FX.setFocus=pt=>{if(pt)FX.u.focus=Math.max(1,cam.position.distanceTo(pt))};
-FX.tick=(dt)=>{if(!(dt>0))return;FX._a=(FX._a||0)+dt;FX._n=(FX._n||0)+1;FX._cd=Math.max(0,(FX._cd||0)-dt);if(FX._a<1)return;const ms=1000*FX._a/FX._n;FX.fps=1000/ms;FX._a=0;FX._n=0;if(FX._cd>0||FX.locked)return;let t=FX.tier;if(ms>72)t=0;else if(ms>36)t=Math.min(t,1);else if(ms<19)t=Math.min(2,t+1);else if(ms<26&&t===0)t=1;if(t!==FX.tier){FX.applyTier(t);FX._cd=4}if(FX.tier===0&&ms>110&&!FX._panic){FX._panic=true;const d=Math.min(devicePixelRatio,.45);renderer.setPixelRatio(d);if(FX.post)FX.post.comp.setSize(Math.round(innerWidth*d),Math.round(innerHeight*d))}};
+FX.tick=(dt)=>{if(!(dt>0))return;FX._a=(FX._a||0)+dt;FX._n=(FX._n||0)+1;FX._cd=Math.max(0,(FX._cd||0)-dt);if(FX._a<1)return;const ms=1000*FX._a/FX._n;FX.fps=1000/ms;FX._a=0;FX._n=0;if(FX._cd>0||FX.locked||FX.qualityLocked)return;let t=FX.tier;if(ms>72)t=0;else if(ms>36)t=Math.min(t,1);else if(ms<19)t=Math.min(2,t+1);else if(ms<26&&t===0)t=1;if(t!==FX.tier){FX.applyTier(t);FX._cd=4}if(FX.tier===0&&ms>110&&!FX._panic){FX._panic=true;const d=Math.min(devicePixelRatio,.45);renderer.setPixelRatio(d);if(FX.post)FX.post.comp.setSize(Math.round(innerWidth*d),Math.round(innerHeight*d))}};
   return FX}

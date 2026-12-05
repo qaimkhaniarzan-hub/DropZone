@@ -325,7 +325,7 @@ export async function dressPerimeter(ctx, W){
     const items = [];
     for(const [tx, tz] of [[-84, F + 84], [84, F + 84], [-84, F - 84], [84, F - 84]]){
       const dx = -tx, dz = F - tz, l = Math.hypot(dx, dz) || 1;
-      items.push({x: tx + dx / l * 1.98, z: tz + dz / l * 1.98, y: B + 15.0, ry: Math.atan2(dx, dz), s: .65});
+      items.push({x: tx + dx / l * 1.98, z: tz + dz / l * 1.98, y: B + 15.05, ry: Math.atan2(dx, dz), s: .9});
     }
     batch(base, items, scene);
   }catch(e){

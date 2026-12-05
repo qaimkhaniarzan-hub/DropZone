@@ -29,9 +29,7 @@ These are the remaining assets that must be authored in Blender. Specs and gamep
    - Interior vault hall, catwalk, door mechanism, cable trays, HVAC, floor markings.
    - Must match the existing heist colliders (26 m half-width, 30 m half-depth) or ship a collision proxy.
    - 120k tris LOD0 / 35k LOD1; 2K PBR atlas.
-2. **Watchtower kit** -> `assets/models/facility/watchtower.glb` (+ source).
-   - 6.6 x 15.4 x 6.6 m steel lattice, ladder/stairs, cabin, railings, searchlight, turret ring.
-   - Keep the existing `turret.glb` pivot; 40k tris LOD0 / 12k LOD1.
+2. **Watchtower kit** -> supplied as `assets/models/props/control_tower.glb`; four copies now carry the detailed roof turrets. Optional polish: searchlight, hazard stripes, dedicated LOD1/LOD2 and a four-leg collision proxy.
 3. **Roadside shack + water tower set** -> `assets/models/desert_opt/shack_*.glb`, `water_tower.glb`.
    - Three 9 x 4 x 7 m shack variants and one 8 m tower; rust, broken windows, porch, roof damage.
 4. **Macro terrain tiles** -> `assets/models/world/terrain_tile_00..03.glb` or a 16-bit heightmap.
@@ -52,7 +50,7 @@ These are the remaining assets that must be authored in Blender. Specs and gamep
 - `assets/models/plane_runtime.glb` - C-17 exterior and basic hold.
 - `assets/models/player/buggy.glb`, `minigun_turret.glb`.
 - `assets/models/enemies/*/model.glb`, `assets/models/turret_sentry/model.glb`.
-- `assets/models/props/*` - facility, airfield and yard props.
+- `assets/models/props/*` - facility, airfield and yard props, including `control_tower.glb` and `turret.glb`.
 - `assets/models/desert_opt/desert/*` - mesas, buttes, cliffs, cacti, shrubs, rocks, power poles, signs, wrecks, pump.
 - `assets/textures/terrain/*` - PBR sand and asphalt road.
 

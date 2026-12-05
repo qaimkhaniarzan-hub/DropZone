@@ -102,10 +102,8 @@ export function buildWorld(ctx){
   const lamp=(x,z,h=9)=>{cyl(.22,h,0x2a2d31,x,B+h/2,z);const hd=box(2.2,.3,.8,emis(0xfff0c0,2.2),x,B+h,z);W.lamps.push(hd)};
   // The perimeter is the rebuilt Meridian wall/gate set in js/perimeter.js.
   // Guard booth is the detailed GLB installed by facility.js
-  for(const[tx,tz]of[[-84,F+84],[84,F+84],[-84,F-84],[84,F-84]]){const g=new THREE.Group();g.position.set(tx,B,tz);scene.add(g);
-    for(const[a,b]of[[-2,-2],[2,-2],[-2,2],[2,2]])box(.5,11,.5,dark,a,5.5,b,g);box(6.5,3,6.5,0x6c7178,0,12.5,0,g);box(6.6,1,6.6,0x3a3e44,0,14.5,0,g);box(5,1.1,.2,winMat,0,12.8,3.3,g);
-    const bc=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),redGlow.clone());bc.position.y=15.4;g.add(bc);W.blink.push(bc);
-    W.obs.push({x0:tx-3.3,x1:tx+3.3,z0:tz-3.3,z1:tz+3.3});solid(3.3,7,3.3,tx,B+7,tz);W.towers.push({g,x:tx,y:B+15,z:tz})}
+  // Four corner watch posts are the commissioned control-tower GLB installed by
+  // facility.js, each carrying a detailed sentry turret. No procedural cabins.
   const asph=mat(0x2b2d31,{roughness:.95}),dash=mat(0xe8e0b0);
   box(14,.08,180,asph,0,B+.04,F);for(let z=F-86;z<F+88;z+=8)box(.4,.1,3.6,dash,0,B+.09,z);
   for(let z=F-80;z<=F+80;z+=32)for(const sx of[-9,9])lamp(sx,z);

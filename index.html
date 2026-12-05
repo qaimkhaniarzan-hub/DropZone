@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="./css/style.css">
 </head><body>
 <canvas id="gl"></canvas>
+<div id="bootError"></div>
 <div id="stats"></div>
 <div class="lb" id="lbt"></div><div class="lb" id="lbb"></div>
 <div id="hud">
@@ -30,6 +31,15 @@
     <div id="gearbox">GEAR<b id="gear">1</b></div>
   </div>
   <div id="xh"></div>
+  <div id="speedhud" class="gm">
+    <div class="sh-head"><span>EXTRACTION BAND</span><b id="shState">CATCH WINDOW</b></div>
+    <div class="sh-read">
+      <div><small>YOU</small><b id="shYou">0</b><em>KM/H</em></div>
+      <div><small>C-17 TARGET</small><b id="shPlane">0</b><em>KM/H</em></div>
+    </div>
+    <div class="sh-track"><i id="shFill"></i><span id="shPlaneMark"></span><span id="shCatchMark"></span></div>
+    <div class="sh-foot"><span>PLANE</span><span id="shDelta">—</span><span>CATCH <b id="shCatch">122</b></span></div>
+  </div>
   <div id="brief"><h3>MISSION BRIEFING</h3>1. Reverse out of the C-17<br>2. Cross the desert to the Meridian facility<br>3. Shoot the gate generators<br>4. Hack the terminal in the yard<br>5. Shoot the vault lock, grab the Helios core<br>6. Escape before it detonates<br>7. Jump the cliff onto the extraction plane</div>
   <div id="lower"></div><div id="sub"></div><div id="prompt"></div><div id="msg"></div>
 </div>
@@ -40,6 +50,7 @@
   <button id="pMute">MUTE / UNMUTE</button>
   <button id="pQuit">QUIT TO TITLE</button>
   <div class="pctrl"><span>CONTROL SCHEME</span><button id="pCtrlMouse" class="ghost">MOUSE</button><button id="pCtrlKeys" class="ghost">KEYBOARD</button></div>
+  <div class="pctrl pquality"><span>QUALITY</span><button class="ghost qbtn" data-q="lowest">LOWEST</button><button class="ghost qbtn" data-q="low">LOW</button><button class="ghost qbtn" data-q="normal">NORMAL</button><button class="ghost qbtn" data-q="high">HIGH</button><button class="ghost qbtn" data-q="max">MAX</button></div>
   <div class="pkeys"><b>W/S</b> gas / brake-reverse · <b>A/D</b> steer · <b>SPACE</b> handbrake<br><b>LMB / F</b> machine gun · <b>Q / E</b> dodge-hop · <b>C</b> camera<br><b>R</b> checkpoint · <b>M</b> mute · <b>P / ESC</b> pause</div>
 </div></div>
 <div id="intro" class="flow">
@@ -49,6 +60,7 @@
 </div>
 <div id="fade"></div>
 <div id="title" class="flow hide">
+  <div class="screen-art"><img src="./assets/images/ui/title_screen.jpg" alt="" onerror="this.remove()"></div>
   <div class="title-inner">
     <div class="eyebrow">MERIDIAN EXTRACTION PROTOCOL</div>
     <h1><span>DROP</span><span>ZONE</span></h1>
@@ -57,7 +69,34 @@
     <button id="titleNext" class="big" disabled>LOADING…</button>
   </div>
 </div>
+<div id="themeScreen" class="flow hide">
+  <div class="screen-art"><img src="./assets/images/ui/theme_screen.jpg" alt="" onerror="this.remove()"></div>
+  <div class="theme-wrap">
+    <div class="eyebrow">HACK CLUB HARVEST &middot; THEME: BOUNCE BACK</div>
+    <div class="theme-grid">
+      <div class="theme-copy">
+        <h2>KNOCKED DOWN.<br><em>BACK LOUDER.</em></h2>
+        <p>DROP ZONE is a desert heist about the comeback. You are dropped behind enemy lines with one buggy, one stolen core, and one very impatient C-17. The first run will probably end in a wall, a missile, or a very long fall.</p>
+        <p>That is the point. Checkpoints put you back on your wheels. The plane comes back around the ridge. The facility resets its locks. Every failure hands you a cleaner line and a dumber idea.</p>
+        <div class="theme-quote">&ldquo;The desert does not care how many times you crash. The C-17 leaves either way. So you get up, floor it, and make the next pass count.&rdquo;</div>
+        <p class="enjoy">It is built to be enjoyed. Take the buggy off the road, send it off the cliff, and laugh when it goes wrong. Then bounce back and stick the landing.</p>
+      </div>
+      <aside class="theme-card">
+        <span>WHY IT FITS THE THEME</span>
+        <ul>
+          <li><b>01 / THE DROP</b> You start with nothing but momentum. The only way is forward.</li>
+          <li><b>02 / THE FALL</b> Crashes are expected. Easy mode gives you three lives and checkpoints, not a punishment.</li>
+          <li><b>03 / THE RETURN</b> Every respawn is a new route: steal the codes again, crack the vault again, catch the plane again.</li>
+          <li><b>04 / THE CATCH</b> The extraction does not wait. Bounce back fast enough and you make the ramp.</li>
+        </ul>
+        <div class="theme-made">HACK CLUB HARVEST<br><b>BOUNCE BACK</b></div>
+      </aside>
+    </div>
+    <div class="nav-row"><button id="themeBack" class="ghost">&#9664; TITLE</button><button id="themeNext" class="big">ENJOY THE RIDE &nbsp;&#9656;</button></div>
+  </div>
+</div>
 <div id="controlsScreen" class="flow hide">
+  <div class="screen-art"><img src="./assets/images/ui/controls_screen.jpg" alt="" onerror="this.remove()"></div>
   <div class="panel">
     <div class="eyebrow">PRE-FLIGHT</div>
     <h2>CHOOSE YOUR CONTROLS</h2>
@@ -86,11 +125,16 @@
       <label>CALLSIGN <input id="nm" maxlength="14" placeholder="RAPTOR" autocomplete="off"></label>
       <div class="diff"><button id="bE" class="sel">EASY</button><button id="bH">HARD</button></div>
     </div>
+    <div class="quality-row">
+      <span>VISUAL QUALITY</span>
+      <div class="qbtns"><button class="qbtn" data-q="lowest">LOWEST</button><button class="qbtn" data-q="low">LOW</button><button class="qbtn" data-q="normal">NORMAL</button><button class="qbtn" data-q="high">HIGH</button><button class="qbtn" data-q="max">MAX</button></div>
+      <small id="qualityHint">MAX unlocks heat-haze shaders, 4K shadows and the full post stack.</small>
+    </div>
     <div class="nav-row"><button id="ctrlBack" class="ghost">&#9664; BACK</button><button id="ctrlNext" class="big" disabled>SELECT A CONTROL SCHEME</button></div>
-    <div id="st"></div><div id="build" class="build"></div>
   </div>
 </div>
 <div id="briefingScreen" class="flow hide">
+  <div class="screen-art"><img src="./assets/images/ui/briefing_screen.jpg" alt="" onerror="this.remove()"></div>
   <video id="briefVid" playsinline muted preload="auto"><source src="./assets/video/mission_briefing.mp4" type="video/mp4"></video>
   <div class="brief-vignette"></div>
   <div class="brief-top"><span>OPERATION</span><b>DROP ZONE</b><span id="briefStep">01 / 06</span></div>
@@ -104,16 +148,21 @@
 // full reload: a failed module fetch is cached per document, so a reload is the
 // only way to give the import graph another chance.
 (function () {
-  const KEY = "dzBootTries", st = document.getElementById("st");
+  const KEY = "dzBootTries", bootError = document.getElementById("bootError");
   const tries = () => { try { return Number(sessionStorage.getItem(KEY) || 0); } catch (e) { return 2; } };
   window.__dzProg = Date.now();
+  function showBootError(msg) {
+    if (!bootError) return;
+    bootError.textContent = msg;
+    bootError.classList.add("on");
+  }
   function fail(why) {
     console.error("boot failed:", why);
-    if (window.__dzReady) { st.textContent = "Ready. " + (why && why.message ? why.message : ""); return; }
+    if (window.__dzReady) { showBootError("Ready. " + (why && why.message ? why.message : "")); return; }
     const n = tries();
-    if (n >= 1) { st.textContent = "Could not load the game: " + (why && why.message ? why.message : String(why)); st.style.color = "#ffb0a0"; return; }
+    if (n >= 1) { showBootError("Could not load the game: " + (why && why.message ? why.message : String(why))); return; }
     try { sessionStorage.setItem(KEY, String(n + 1)); } catch (e) {}
-    st.textContent = "reloading…";
+    showBootError("Reloading the drop zone…");
     setTimeout(() => location.reload(), 500);
   }
   (async () => {

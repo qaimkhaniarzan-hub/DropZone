@@ -7,9 +7,10 @@ Mesh-only test run: double-click `PLAY_MESH_TEST.bat`. It opens the game with `?
 
 1. `assets/video/intro.mp4` plays fullscreen (muted autoplay; Skip Intro is available).
 2. Fade to black, then the animated DROP ZONE title.
-3. Controls screen: mouse driving (LMB accelerate, RMB brake/reverse, mouse X steer, F fire, Space handbrake) or keyboard + mouse (W/S, A/D, LMB/F). Callsign and difficulty are chosen here.
-4. Mission briefing: six handler lines from `assets/audio/handler/brief_01.mp3` ... `brief_06.mp3` over `assets/video/mission_briefing.mp4`. Missing files hold the subtitle and never stall the flow.
-5. Game starts in the C-17. Reverse out, run the heist, escape, jump the ravine, catch the extraction C-17 at full throttle.
+3. **Bounce Back** page: why the heist fits Hack Club Harvest's comeback theme, plus the "enjoy the ride" note. No 3D orbit render runs on the start cards.
+4. Controls screen: mouse driving (LMB accelerate, RMB brake/reverse, mouse X steer, F fire, Space handbrake) or keyboard + mouse (W/S, A/D, LMB/F). Callsign, difficulty and visual quality are chosen here.
+5. Mission briefing: six handler lines from `assets/audio/handler/brief_01.mp3` ... `brief_06.mp3` over `assets/video/mission_briefing.mp4`. Missing files hold the subtitle and never stall the flow. Repeated clicks cannot start a second handler pass.
+6. Game starts in the C-17. Reverse out, run the heist, escape, jump the ravine, catch the extraction C-17 at full throttle.
 
 ## Folders
 
@@ -38,9 +39,36 @@ tools/                       Blender generators
 - The pause menu can switch schemes live; the hint block updates to the selected scheme.
 - Gamepad: left stick steer, RT throttle, LT brake, A handbrake, X fire, LB/RB dodge.
 
+## Visual quality
+
+The controls screen and pause menu share a five-tier selector: **LOWEST / LOW / NORMAL / HIGH / MAX**. The choice is saved in `localStorage.dz_quality` and applies immediately.
+
+| Tier | Render scale | Shadows | Post |
+|---|---|---|---|
+| LOWEST | 0.55x | off | none |
+| LOW | 0.72x | off | none |
+| NORMAL | 1.0x | 2048 | none |
+| HIGH | 1.25x | 3072 | bloom + grade |
+| MAX | 1.5x | 4096 | bloom, GTAO, heat-haze, halation, edge sharpen, colour push, CA, grain, vignette |
+
+MAX keeps ACES tone mapping but no longer over-exposes the desert: the bloom threshold is raised and the native post exposure is used. The mesh-only test build forces LOWEST.
+
+## Start card art
+
+The title, Bounce Back, controls and briefing cards look for drop-in JPEGs in `assets/images/ui/`:
+
+- `title_screen.jpg`
+- `theme_screen.jpg`
+- `controls_screen.jpg`
+- `briefing_screen.jpg`
+
+Until those files exist, each card uses its gradient fallback. Aspect, size and four ready-to-paste image prompts are in `docs/START_ART_PROMPTS.md`.
+
 ## Extraction
 
-The C-17 flies a fixed line down the ravine at 32 m/s and does not park, circle or slide across to the player. The ramp is only reachable if the buggy is at or above 36 m/s when it crosses the bay; a slow approach shows `TOO SLOW - FLOOR IT!` and the plane leaves. The old random side camera is gone.
+The C-17 flies a fixed line down the ravine at 30 m/s (108 km/h) and does not park, circle or slide across to the player. The catch window starts at 34 m/s (122 km/h); a slow approach shows `TOO SLOW` and the plane leaves.
+
+The live speed HUD sits above the gauge in ESCAPE and WIN: your km/h, the plane's target, the catch speed, a fill bar and a delta readout. The C-17 rear ramp now opens to a true 90 degrees (the detailed door's neutral offset is +1.5 rad), and closes again if the jump is missed.
 
 ## Ravine
 
@@ -64,4 +92,5 @@ The collision heightfield and the visual mesh share `canyonX()` / `canyonHalf()`
 - Sand and road use the PBR sets in `assets/textures/terrain` (sand capped to 2K at runtime for VRAM; asphalt keeps painted centre/edge lines).
 - The 3.40 m hero buggy is scaled to 4.75 m, seated at the cargo-bay floor with wheels locked while parked; chase camera is closer with a 46-degree base FOV.
 - The engine bed is the supplied motorcycle recording, trimmed to 0:10-0:20, looped and pitched with RPM/throttle.
+- Meridian's four corner watch posts are the supplied `control_tower.glb`, each carrying a detailed `turret.glb` roof mount. The radar dish sits on the warehouse roof and the water tower inside the west wall; the old outside landmark copies and procedural four-leg cabins are gone.
 - Remaining procedural art and the exact replacement specs are tracked in `ASSET_NEEDS.md`. Nothing there is claimed complete until the asset loads on the route.
