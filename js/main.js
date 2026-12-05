@@ -201,7 +201,7 @@ const RAMP_CLOSED=-1.5,RAMP_OPEN_50=RAMP_CLOSED+Math.PI*50/180;
 let PLANE_V=42;
 function followPlane(c,cv,dt){FB.t+=dt;const win=S.phase==="WIN";
   if(FB.free){FB.fly+=3*dt;FB.y+=FB.fly*dt;FB.z-=FB.fly*3*dt;FB.ramp=lerp(FB.ramp,RAMP_CLOSED,1-Math.exp(-1.2*dt));FB.yaw=lerp(FB.yaw||0,0,1-Math.exp(-dt));return}
-  if(win){if(FB.sp===undefined)FB.sp=FB.vp||PLANE_V;FB.sp=Math.max(0,FB.sp-8*dt);FB.z-=FB.sp*dt;FB.yaw=lerp(FB.yaw||0,0,1-Math.exp(-.8*dt));if(FB.sp<.5){FB.pitch=lerp(FB.pitch,0,1-Math.exp(-.4*dt));FB.roll=lerp(FB.roll,0,1-Math.exp(-.4*dt))}FB.ramp=lerp(FB.ramp,S.closing?RAMP_CLOSED:RAMP_OPEN_90,1-Math.exp(-1.2*dt));return}
+  if(win){if(FB.sp===undefined)FB.sp=FB.vp||PLANE_V;FB.sp=Math.max(0,FB.sp-8*dt);FB.z-=FB.sp*dt;FB.yaw=lerp(FB.yaw||0,0,1-Math.exp(-.8*dt));if(FB.sp<.5){FB.pitch=lerp(FB.pitch,0,1-Math.exp(-.4*dt));FB.roll=lerp(FB.roll,0,1-Math.exp(-.4*dt))}FB.ramp=lerp(FB.ramp,S.closing?RAMP_CLOSED:RAMP_OPEN_50,1-Math.exp(-1.2*dt));return}
 
 
   const dz=FB.z-PZT,ground=Math.max(terrain(FB.x,FB.z),8);
