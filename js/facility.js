@@ -3,13 +3,13 @@ import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {terrain} from "./core.js";
 
-// Dress the Meridian compound with the high-detail facility pack.
-// Models are merged per material so the whole set costs a few dozen draw calls.
+
+
 const DIR = "assets/models/props/";
 
 function prepMaterial(mat){
   if(!mat) return mat;
-  // Transmission forces an extra full-scene render pass; fake the glass instead.
+
   if(mat.transmission > 0){
     mat.transmission = 0;
     mat.transparent = true;
@@ -96,7 +96,7 @@ export async function dressFacility(ctx, W){
     g.add(model.clone(true)); scene.add(g);
     return g;
   };
-  // Bake several copies of one model into a single mesh per material.
+
   const spread = (model, items) => {
     const buckets = new Map();
     for(const it of items){
@@ -133,7 +133,7 @@ export async function dressFacility(ctx, W){
       .setRotation({x: 0, y: Math.sin(ry / 2), z: 0, w: Math.cos(ry / 2)})
       .setFriction(.6));
   const obs = (x, z, hx, hz) => W.obs.push({x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz});
-  // A few silhouette props sit beyond the sun-shadow camera; skip their shadow pass.
+
   const noCast = g => { g.traverse(o => { if(o.isMesh) o.castShadow = false; }); return g };
 
   const names = ["guard_booth","control_tower","radar_dish","silo_cluster","water_tower",
@@ -156,16 +156,16 @@ export async function dressFacility(ctx, W){
     }
   }
 
-  // Guard booth outside the rebuilt south wall, beside the approach road.
+
   if(M.guard_booth){
     put(M.guard_booth, 20, F + 99, Math.PI / 2);
     solid(2.95, 2.65, 1.95, 20, B + 2.65, F + 99);
     obs(20, F + 99, 2.95, 1.95);
   }
 
-  // Watchtowers use the tall commissioned control tower, not the old procedural
-  // four-leg cabins. Four inward-facing copies replace the perimeter watch posts
-  // and carry the detailed sentry turrets on their roof decks.
+
+
+
   if(M.control_tower){
     const towers=[[-84,F+84],[84,F+84],[-84,F-84],[84,F-84]];
     for(const [tx,tz] of towers){
@@ -175,7 +175,7 @@ export async function dressFacility(ctx, W){
     }
   }
   if(M.radar_dish){
-    // Roof-mounted inside the compound, clear of the apron and the wall.
+
     put(M.radar_dish,-62,F+30,Math.PI,.8,16.15);
   }
   if(M.silo_cluster){
@@ -183,7 +183,7 @@ export async function dressFacility(ctx, W){
     solid(9.2, 6.5, 7.6, 112, 14.5, F - 42); obs(112, F - 42, 9.2, 7.6);
   }
   if(M.water_tower){
-    // Moved inside the west wall; the outside desert silhouette stays empty.
+
     put(M.water_tower,-88,F-25,.35,.9,8);
     solid(4.2,8.6,4.2,-88,16.6,F-25);obs(-88,F-25,4.2,4.2);
   }
@@ -193,19 +193,19 @@ export async function dressFacility(ctx, W){
     solid(13.3, 8.05, 22.75, 142, 16.1, F + 12); obs(142, F + 12, 13.3, 22.75);
   }
 
-  // The old west storehouse becomes the detailed warehouse.
+
   if(M.warehouse){
     pad(-62, F + 30, 24, 18, 8.04);
     put(M.warehouse, -62, F + 30, Math.PI, 1, 8.05);
     solid(10.15, 4, 7.3, -62, 12.04, F + 30); obs(-62, F + 30, 10.15, 7.3);
   }
 
-  // The two gate generators from the mission get their detailed shells here;
-  // the hit volumes stay in heist.js so the objective is unchanged.
+
+
   if(M.generator_enclosed) put(M.generator_enclosed, -40, F + 112, Math.PI);
   if(M.generator_open) put(M.generator_open, 40, F + 112, Math.PI);
 
-  // Yard details inside the compound.
+
   if(M.container_rust){
     put(M.container_rust, 78, F + 50, 0);
     solid(1.27, 1.3, 3.16, 78, B + 1.3, F + 50); obs(78, F + 50, 1.27, 3.16);
@@ -233,7 +233,7 @@ export async function dressFacility(ctx, W){
     solid(.14, 3, .14, 30, ground(30, F + 100) + 3, F + 100);
   }
 
-  // Small yard clutter, batched per material across every copy (no colliders: it is meant to be driven over).
+
   const clutter = {
     crate: [[31, F + 81, .4], [75.5, F + 52, -.3], [-70, F + 62, .8]],
     pallet: [[32.4, F + 80.3, .2], [74, F + 50, -.15], [-72.5, F + 59.5, 1.1]],

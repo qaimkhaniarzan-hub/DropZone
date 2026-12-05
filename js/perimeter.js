@@ -2,11 +2,11 @@ import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 
-// The rebuilt Meridian perimeter: 10 m wall modules, a GATE 01 portal, one
-// sliding gate, and roof turrets on the four watchtowers. Colliders and the
-// minimap outline are created synchronously so the compound is sealed even if
-// the visual load is slow; the gate and the scripted north-wall breach are
-// controlled by the heist.
+
+
+
+
+
 const DIR = "assets/models/props/";
 const TIMEOUT = 15000;
 
@@ -34,8 +34,8 @@ function prepMaterial(mat){
   return mat;
 }
 
-// Bake a subtree into a small group of meshes, one per material, keeping the
-// root's own origin (unlike the facility merge, the gate's origin matters).
+
+
 function bake(root, keep){
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -74,7 +74,7 @@ function bake(root, keep){
   return out;
 }
 
-// Clone a model to several world placements and merge the result per material.
+
 function batch(model, items, scene){
   const buckets = new Map();
   for(const it of items){
@@ -114,7 +114,7 @@ export async function dressPerimeter(ctx, W){
   const F = W.F, B = W.B, FZ = F + 90, NZ = F - 90;
   const loader = new GLTFLoader();
 
-  // Same module the Blender scene exported: 10.06 m long, 5.02 m high.
+
   const sideS = 180 / (18 * 10.06);
   const sideLen = 10.06 * sideS;
   const southS = 84.8 / (9 * 10.06);
@@ -130,29 +130,29 @@ export async function dressPerimeter(ctx, W){
       .setFriction(.6));
   };
 
-  // South: 9 modules either side of the 10.4 m GATE 01 portal.
+
   for(let i = 0; i < 9; i++) wallAt(-90 + southLen * (i + .5), FZ, 0, southS);
   for(let i = 0; i < 9; i++) wallAt(90 - southLen * (i + .5), FZ, 0, southS);
-  // East and west, full 180 m.
+
   for(let i = 0; i < 18; i++){
     const z = F - 90 + sideLen * (i + .5);
     wallAt(-90, z, -Math.PI / 2, sideS);
     wallAt(90, z, Math.PI / 2, sideS);
   }
-  // North: 8 modules each side, with a 20 m centre pair that the escape blast
-  // drops out of the wall. The rebuilt pack has one gate; the breach keeps the
-  // one-way heist escape (the extraction is north of the facility) working.
+
+
+
   for(let i = 0; i < 8; i++) wallAt(-90 + 10 * (i + .5), NZ, Math.PI, sideS);
   for(let i = 0; i < 8; i++) wallAt(90 - 10 * (i + .5), NZ, Math.PI, sideS);
 
-  // Minimap outline (thin strips rather than 70 rectangles).
+
   obs(W, -90, F, .7, 90); obs(W, 90, F, .7, 90);
   obs(W, -47.6, FZ, 42.4, .7); obs(W, 47.6, FZ, 42.4, .7);
   obs(W, -50, NZ, 40, .7); obs(W, 50, NZ, 40, .7);
   const bObs = {x0: -10, x1: 10, z0: NZ - .7, z1: NZ + .7};
   W.obs.push(bObs); breachObs.push(bObs);
 
-  // Portal jambs (clear vehicle opening x = -4.2 .. 4.2).
+
   for(const sx of [-1, 1]) world.createCollider(RAPIER.ColliderDesc.cuboid(.45, 2.3, .7)
     .setTranslation(sx * 4.65, B + 2.3, FZ).setFriction(.6));
 
@@ -185,7 +185,7 @@ export async function dressPerimeter(ctx, W){
   };
   W.gateCtl = gateCtl;
 
-  // A plain slab shows while the detailed gate streams in (and if it fails).
+
   const fbMat = new THREE.MeshStandardMaterial({color: 0x33402f, roughness: .7, metalness: .35});
   const fb = new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.1, .28), fbMat);
   fb.name = "Gate fallback leaf";

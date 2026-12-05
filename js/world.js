@@ -100,10 +100,10 @@ export function buildWorld(ctx){
   const F=Z.fac,B=8,conc=mat(0x8d9096,{roughness:.9}),dark=mat(0x45494f,{roughness:.8}),hazard=new THREE.MeshStandardMaterial({map:canvasTex(64,64,(g,w,h)=>{g.fillStyle="#e6b400";g.fillRect(0,0,w,h);g.fillStyle="#111";for(let i=-2;i<6;i++){g.beginPath();g.moveTo(i*16,0);g.lineTo(i*16+8,0);g.lineTo(i*16+8-h,h);g.lineTo(i*16-h,h);g.fill()}},1,1),roughness:.7});
   const glow=emis(0x66ccff,1.6),redGlow=emis(0xff2200,2.5),winMat=emis(0xffd88a,1.3);
   const lamp=(x,z,h=9)=>{cyl(.22,h,0x2a2d31,x,B+h/2,z);const hd=box(2.2,.3,.8,emis(0xfff0c0,2.2),x,B+h,z);W.lamps.push(hd)};
-  // The perimeter is the rebuilt Meridian wall/gate set in js/perimeter.js.
-  // Guard booth is the detailed GLB installed by facility.js
-  // Four corner watch posts are the commissioned control-tower GLB installed by
-  // facility.js, each carrying a detailed sentry turret. No procedural cabins.
+
+
+
+
   const asph=mat(0x2b2d31,{roughness:.95}),dash=mat(0xe8e0b0);
   box(14,.08,180,asph,0,B+.04,F);for(let z=F-86;z<F+88;z+=8)box(.4,.1,3.6,dash,0,B+.09,z);
   for(let z=F-80;z<=F+80;z+=32)for(const sx of[-9,9])lamp(sx,z);
@@ -122,7 +122,7 @@ export function buildWorld(ctx){
    for(let i=0;i<7;i++){const x=(i%2?-1:1)*rnd(15,22);let z=hc+rnd(-24,24);if(x>0&&Math.abs(z-(F-30))<12)z=F+rnd(2,12);wall(rnd(3,5),rnd(2,3.4),rnd(3,5),[0x7a6a3a,0x4a5a3a,0x3d4f63][i%3],x,B+1.5,z)}
    for(const x of[-24,24])cyl(.35,hz*2,0x7a7f84,x,B+10,hc,scene).rotation.x=Math.PI/2;
    box(8,4,6,0x4a5258,-hx+6,B+2,hc+hz-8);box(7,1.4,.2,glow,-hx+6,B+3,hc+hz-4.9);W.obs.push({x0:-hx+2,x1:-hx+10,z0:hc+hz-11,z1:hc+hz-5})}
-  // West storehouse is replaced by the detailed warehouse GLB in facility.js
+
   building(62,F-40,12,48,6,0x7b7062);
   function building(x,z,w,d,h,c){box(w,h,d,c,x,B+h/2,z);box(w+1,.5,d+1,0x55595e,x,B+h+.25,z);for(let i=-w/2+3;i<w/2-1;i+=5)box(2.2,1.3,.15,winMat,x+i,B+h*.62,z+d/2+.05);W.obs.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});solid(w/2,h/2,d/2,x,B+h/2,z)}
   for(let i=0;i<3;i++){const x=-62,z=F-30-i*16;cyl(6,10,0xb9bcc0,x,B+5,z,scene,28,{metalness:.3});cyl(6.2,.5,0x888,x,B+10,z,scene,28);world.createCollider(RAPIER.ColliderDesc.cylinder(5,6).setTranslation(x,B+5,z));W.obs.push({x0:x-6,x1:x+6,z0:z-6,z1:z+6})}
@@ -131,14 +131,14 @@ export function buildWorld(ctx){
   {const hp=new THREE.Mesh(new THREE.CircleGeometry(11,40),mat(0x3a3d42));hp.rotation.x=-Math.PI/2;hp.position.set(-55,B+.1,F-60);scene.add(hp);const ring=new THREE.Mesh(new THREE.RingGeometry(9,10,40),mat(0xe8e0b0));ring.rotation.x=-Math.PI/2;ring.position.set(-55,B+.14,F-60);scene.add(ring)}
   {const g=new THREE.Group();g.position.set(62,B+6,F+8);scene.add(g);cyl(1.2,6,0x777c82,0,3,0,g);const dish=new THREE.Group();dish.position.y=6.5;g.add(dish);
    const d=new THREE.Mesh(new THREE.SphereGeometry(7,24,12,0,Math.PI*2,0,.7),mat(0xdcdfe2,{side:THREE.DoubleSide,metalness:.4}));d.rotation.x=-1.0;d.castShadow=true;dish.add(d);box(.3,.3,7,0x555,0,3.4,-3,dish);W.spin.push({o:dish,s:.35})}
-  {// distant mesas for horizon depth
+  {
    const MN=70,im=new THREE.InstancedMesh(new THREE.CylinderGeometry(.6,1,1,9),mat(0xffffff,{roughness:1}),MN),d=new THREE.Object3D(),col=new THREE.Color();let k=0;
    for(let t=0;t<6000&&k<MN;t++){const a=rnd(0,6.283),r=rnd(780,1300),x=Math.cos(a)*r*1.25,z=-1000+Math.sin(a)*r;
      if(Math.abs(x)>1350||z<-2650||z>350||(Math.abs(x)<700&&z>-2300&&z<200))continue;
      const y=terrain(x,z);if(y<-5)continue;const h=rnd(25,90),s=rnd(30,70);
      d.position.set(x,y+h/2-4,z);d.rotation.set(0,0,0);d.scale.set(s,h,s);d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k,col.setHSL(rnd(.02,.07),rnd(.4,.7),rnd(.45,.62)));k++}
    im.count=k;W.instMesas=im;scene.add(im)}
-  {// burnt-out wrecks, oil drums and rolling tumbleweeds across the flats
+  {
    const bodyC=[0x8a4a2a,0x2f5d8a,0x5d5a52],wh=mat(0x161616,{roughness:1}),glass=mat(0x1d2a33,{roughness:.2,metalness:.5}),
      dr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.45,.45,1.1,10),mat(0xffffff,{roughness:.6,metalness:.3}),70),dd=new THREE.Object3D(),dc=new THREE.Color(),DC=[0xc0392b,0x2f6fb0,0xe0a020,0x3a8a4a];
    let nd=0,nw=0;
@@ -176,7 +176,7 @@ W.ok=ok;W.B=B;W.F=F;
     const L=new THREE.PointLight(0xffa860,55,34);L.position.set(0,7,0);g.add(L);g.bayLight=L;
     const beacon=new THREE.PointLight(0xff2200,0,16);beacon.position.set(0,7.5,-20);g.add(beacon);g.beacon=beacon;
     for(let i=0;i<3;i++)box(2,1.6,2,0x7a6a3a,i%2?-3.4:3.4,.8,-18+i*5,g);
-    // accent band down both flanks, glowing bay strip lights, intake rings and exhaust glow
+
     const band=mat(0xc0392b,{roughness:.45,metalness:.3});
     for(const a of[Math.PI/2,-Math.PI/2]){const b=new THREE.Mesh(new THREE.CylinderGeometry(7.36,7.36,40,28,1,true,a-.08,.16),band);b.rotation.x=Math.PI/2;b.position.set(0,4.2,-2);g.add(b)}
     for(const sx of[-1,1])box(.25,.25,48,emis(0xffe9b8,1.6),sx*3.2,8.2,0,g);
@@ -184,7 +184,7 @@ W.ok=ok;W.B=B;W.F=F;
     g.rotation.order="YXZ";g.position.set(x,y,z);scene.add(g);
     g.pb=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z));g.rb=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z+W.PLANE_RAMP_HINGE_Z));
     const col=(hx,hy,hz,cx,cy,cz,b)=>world.createCollider(RAPIER.ColliderDesc.cuboid(hx,hy,hz).setTranslation(cx,cy,cz).setFriction(1.2),b);
-    // Hitbox fitted to the Cube from hitboxplane.blend, transformed with the displayed GLB scale and door-hinge origin.
+
     const hit={x:4.425/2*W.PLANE_SCALE,y:3.982/2*W.PLANE_SCALE,z:39.744/2*W.PLANE_SCALE,
       cy:W.PLANE_ROOT_Y-5.4318795*W.PLANE_SCALE,cz:W.PLANE_ROOT_Z-4.892839*W.PLANE_SCALE},floor=hit.cy-hit.y,roof=hit.cy+hit.y,front=hit.cz-hit.z,
       bayDepth=W.PLANE_RAMP_HINGE_Z-front,bayCenter=(W.PLANE_RAMP_HINGE_Z+front)/2;
@@ -192,7 +192,7 @@ W.ok=ok;W.B=B;W.F=F;
     col(hit.x,.08,bayDepth/2,0,floor+.08,bayCenter,g.pb);
     col(.08,hit.y,bayDepth/2,-hit.x+.08,hit.cy,bayCenter,g.pb);col(.08,hit.y,bayDepth/2,hit.x-.08,hit.cy,bayCenter,g.pb);
     col(hit.x,.08,bayDepth/2,0,roof-.08,bayCenter,g.pb);col(hit.x,hit.y,.08,0,hit.cy,front+.08,g.pb);
-    // Thin ramp slab starts at the GLB Door hinge and extends aft, rather than colliding at the placeholder's old offset.
+
     col(3.5,.14,5.96,0,.12,5.96,g.rb);return g};
   dressPerimeter(ctx,W).catch(e=>console.warn('perimeter',e));
   dressFacility(ctx,W).catch(e=>console.warn('facility',e));

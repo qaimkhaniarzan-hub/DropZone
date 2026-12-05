@@ -1,4 +1,4 @@
-// Photoreal desert dressing: instanced Blender prop GLBs with chunked culling.
+
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {Z,PADH,terrain,roadX,trackX,rnd} from "./core.js";

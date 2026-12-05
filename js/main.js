@@ -121,8 +121,8 @@ try{
   if(gunAsset.gltf){
     const gun=cloneModel(gunAsset.gltf.scene);gun.name="Player minigun turret";gun.rotation.set(0,Math.PI,0);gun.scale.setScalar(.58);
     const stray=gun.getObjectByName("Icosphere");if(stray)stray.visible=false;
-    // The supplied turret is authored around its own centre. Seat its base on the
-    // rear rack instead of leaving the old pivot hanging above the cage.
+
+
     const pivot=new THREE.Group();pivot.name="Minigun traverse";pivot.position.set(0,1.0,.12);car.add(pivot);pivot.add(gun);TUR=pivot;
     for(const side of[-1,1]){const muzzle=new THREE.Object3D();muzzle.name=`Minigun muzzle ${side}`;muzzle.position.set(side*.06,.82,-.56);pivot.add(muzzle);MUZ.push(muzzle)}
     gun.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});status("player minigun turret mounted")
@@ -203,21 +203,21 @@ function paRelease(){if(S.paGlued){body.setBodyType(RAPIER.RigidBodyType.Dynamic
 const G=9.81,FB={x:0,y:0,z:0,roll:0,pitch:0,yaw:0,t:0,ramp:-1.5,free:false,fly:0,sp:undefined,mode:"cruise",catchT:0};
 const tipOff=pt=>-1.9*Math.cos(pt)-37*Math.sin(pt);
 const PZT=Z.cliff-41,PLANE_CRUISE=30,CATCH_SPEED=34;
-// A C-17 ramp swings 90 degrees from its stowed vertical pose to the open lip.
+
 const RAMP_CLOSED=-1.5,RAMP_OPEN_90=RAMP_CLOSED+Math.PI/2;
 let PLANE_V=42;
 function followPlane(c,cv,dt){FB.t+=dt;const win=S.phase==="WIN";
   if(FB.free){FB.fly+=3*dt;FB.y+=FB.fly*dt;FB.z-=FB.fly*3*dt;FB.ramp=lerp(FB.ramp,RAMP_CLOSED,1-Math.exp(-1.2*dt));FB.yaw=lerp(FB.yaw||0,0,1-Math.exp(-dt));return}
   if(win){if(FB.sp===undefined)FB.sp=FB.vp||PLANE_V;FB.sp=Math.max(0,FB.sp-8*dt);FB.z-=FB.sp*dt;FB.yaw=lerp(FB.yaw||0,0,1-Math.exp(-.8*dt));if(FB.sp<.5){FB.pitch=lerp(FB.pitch,0,1-Math.exp(-.4*dt));FB.roll=lerp(FB.roll,0,1-Math.exp(-.4*dt))}FB.ramp=lerp(FB.ramp,S.closing?RAMP_CLOSED:RAMP_OPEN_90,1-Math.exp(-1.2*dt));return}
-  // The C-17 does not hover, park or steer toward the player. It flies a fixed
-  // extraction line at cruise speed; the player has to stay flat out to catch it.
+
+
   const dz=FB.z-PZT,ground=Math.max(terrain(FB.x,FB.z),8);
   const want=PLANE_CRUISE;
   FB.vp+=(want-(FB.vp||want))*Math.min(1,dt*1.3);
-  // fixed line: no lateral follow, no last-second parking
+
   FB.x+=clamp((0-FB.x)*1.4,-3,3)*dt;
   FB.yaw=lerp(FB.yaw||0,Math.sin(FB.t*.22)*.012,1-Math.exp(-1.4*dt));
-  // profile: high ridge crossing -> nose-down descent -> low run over the ravine
+
   const descent=sm(560,190,dz),noseDown=sm(560,430,dz)*(1-sm(260,120,dz));
   const pitchT=-.22*noseDown-.05*sm(420,80,dz)+Math.sin(FB.t*.4)*.012*(1-descent);
   FB.pitch=lerp(FB.pitch,pitchT,1-Math.exp(-2.2*dt));
@@ -231,8 +231,8 @@ function followPlane(c,cv,dt){FB.t+=dt;const win=S.phase==="WIN";
 function spawnPlane(){PB.visible=true;FB.free=false;FB.fly=0;FB.t=0;FB.ramp=RAMP_CLOSED;FB.roll=0;FB.pitch=0;FB.yaw=0;FB.sp=undefined;FB.mode="high_cruise";FB.catchT=0;
   const bt=body.translation();
   PLANE_V=Math.max(38,CAL.vTop*.95);
-  // Put her ahead, descending toward the rim. She never circles back, waits or
-  // slides across to the player's line: keep the throttle pinned or lose her.
+
+
   FB.z=bt.z-100;FB.x=0;FB.vp=PLANE_CRUISE;FB.y=Math.max(terrain(FB.x,FB.z),8)+38;
   A.flyby();S.shake=.6;FX.u.flash=.25}
 const core=new THREE.Mesh(new THREE.OctahedronGeometry(1.5),new THREE.MeshStandardMaterial({color:0x55ddff,emissive:0x22aaff,emissiveIntensity:3}));core.position.set(12,BH+3.5,F-30);scene.add(core);
@@ -433,7 +433,7 @@ function directorShot(){const ph=S.phase,t=S.phaseT,lt=S.lineT;
   if(ph==="WIN"){const a=S.finT*.35+.6;shot.pos.set(PB.position.x+Math.sin(a)*24,PB.position.y+6,PB.position.z+34+Math.cos(a)*10);shot.look.set(p.x,p.y+1,p.z);shot.fov=36;return true}
   return false}
 const SPV=new V3(),SLV=new V3();
-// Deliberately no random side-view cutaways. The chase camera is now continuous.
+
 let shakeT=0;
 const _camD=new V3();let _camRay=null;
 function camBlocked(ax,ay,az,bx,by,bz){try{
@@ -443,7 +443,7 @@ function camBlocked(ax,ay,az,bx,by,bz){try{
   const h=world.castRay(_camRay,d-.25,true,undefined,undefined,undefined,body);if(!h)return 0;
   const t=h.timeOfImpact!==undefined?h.timeOfImpact:h.toi;return t>0?t:0}catch(e){return 0}}
 function updateCam(dt){const ph=S.phase;let cine=false,occSnap=false;
-  // Start cards are pure DOM art; the old TITLE orbit was removed with the 3D start screen.
+
   if(directorShot()){cine=true;camPos.copy(shot.pos);camLook.copy(shot.look);S.camYaw=PL.yaw;S.blendK=0}
   else{S.blendK=Math.min(1,S.blendK+dt*.55);const F2=sim.frame(),hs=PL.speed,fsp=sim.fwdSpeed;
     const vyaw=hs>6&&fsp>0?Math.atan2(-v.x,-v.z):PL.yaw;S.camYaw=angLerp(S.camYaw,angLerp(PL.yaw,vyaw,clamp((hs-8)/22,0,.4)),1-Math.exp(-3.4*dt));
@@ -526,8 +526,8 @@ function syncPauseControls(){const mouse=CTRL.mode==="mouse";$("pCtrlMouse")?.cl
 function bootAudio(){if(audioStarted)return;audioStarted=true;A.init().catch(e=>console.warn("audio init:",e))}
 function beginBriefing(){if(briefing||briefingStarting)return;briefingStarting=true;NAME=$("nm").value.trim()||"Raptor";try{localStorage.setItem("dz_name",NAME)}catch(e){}
   bootAudio();setTimeout(()=>{briefingStarting=false},1400);transitionTo("briefingScreen",()=>{
-    // playBriefing is also a singleton: a double-click or a repeated transition
-    // returns the same live briefing instead of starting the handler twice.
+
+
     briefing=playBriefing({name:NAME,onDone:beginGame,onSkip:beginGame});briefingStarting=false;
   })}
 function beginGame(){if(gameStarted)return;gameStarted=true;briefing=null;clearTimeout(titleTimer);
@@ -539,8 +539,8 @@ document.querySelectorAll("[data-control]").forEach(b=>b.onclick=()=>chooseContr
 $("ctrlNext").onclick=beginBriefing;$("ctrlBack").onclick=()=>{clearTimeout(titleTimer);transitionTo("themeScreen",()=>{})};
 $("titleNext").onclick=showTheme;$("themeBack").onclick=()=>{clearTimeout(titleTimer);transitionTo("title",showTitle)};$("themeNext").onclick=goControls;$("skipIntro").onclick=skipIntro;
 try{const iv=$("introVid"),sound=$("introAudio");
-  // Browsers block unmuted autoplay until a gesture. Try with sound first; if the
-  // browser refuses, show a single explicit sound button instead of silently muting.
+
+
   const showSound=()=>{if(!introSeen)sound?.classList.add("on")};
   const playIntro=()=>{if(!iv||introSeen)return;iv.muted=false;iv.volume=1;
     try{const p=iv.play();if(p&&p.catch)p.catch(showSound)}catch(e){showSound()}};
@@ -569,8 +569,8 @@ function frameStep(now){if(last===null)last=now;const rawMs=now-last,rdt=Math.mi
 if(STATS)renderer.info.reset();
 if(PERF){PERF.a+=rawMs;PERF.n++;PERF.t+=rawMs;if(PERF.t>1000){const ri=renderer.info.render;document.title=`DZ ${(PERF.a/PERF.n)|0}ms ${(1000/(PERF.a/PERF.n))|0}fps calls ${ri.calls} tris ${(ri.triangles/1000)|0}k`;PERF.a=0;PERF.n=0;PERF.t=0}}
   if(S.paused){editor.update();FX.render(0);return}
-  // Start cards are art, not a live 3D backdrop. Skip the scene render until the
-  // player actually drops in; this also stops the title orbit from burning GPU.
+
+
   if(S.phase==="TITLE"){S.t+=rdt;FX.update(rdt);return}
   update(rdt*S.ts,rdt);FX.u.fade=Math.max(0,FX.u.fade-rdt*.5)
   W.tick(rdt);W.perimeterTick?.(rdt);try{W.cullTick(cam.position)}catch(e){}const dtc=S.phase==="TITLE"?rdt:rdt;if(editor.active)editor.update();else updateCam(dtc);

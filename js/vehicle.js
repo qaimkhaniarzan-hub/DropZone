@@ -40,8 +40,8 @@ export class VehicleSim{
       return Math.sign(dl)*(((dl>0&&x<0)||(dl<0&&x>0))?inner:outer)};
     this.steerAng=d.wheels.map((wh,i)=>wh.front?ack(wh.x):0);
     for(let i=0;i<n;i++){vc.setWheelSteering(i,this.steerAng[i]);vc.setWheelEngineForce(i,0);vc.setWheelBrake(i,0)}
-    // Clear last step's forces before the controller adds spring forces for this step.
-    // Resetting after updateVehicle silently cancels the wheel suspension.
+
+
     b.resetForces(true);b.resetTorques(true);
     vc.updateVehicle(dt);
     const kd=.5*1.2*d.cdA;b.addForce({x:-kd*this.speed*v.x,y:-kd*this.speed*v.y,z:-kd*this.speed*v.z},true);

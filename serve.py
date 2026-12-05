@@ -4,8 +4,6 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
-    # Keep connections alive: the browser loads a dozen ES modules at once, and a
-    # burst of one-shot connections overflows the listen backlog on Windows.
     protocol_version = "HTTP/1.1"
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
         ".js": "text/javascript", ".mjs": "text/javascript", ".glb": "model/gltf-binary",
@@ -24,8 +22,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 class Server(http.server.ThreadingHTTPServer):
-    # On Windows SO_REUSEADDR lets several servers bind the same port, so requests
-    # can land on a stale process whose log pipe is gone. Bind exclusively instead.
     allow_reuse_address = False
     request_queue_size = 256
 

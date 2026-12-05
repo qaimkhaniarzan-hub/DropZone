@@ -1,6 +1,6 @@
-// Mission briefing: audio-first handler sequence. Put the six voice tracks in
-// assets/audio/handler/ as brief_01.mp3 ... brief_06.mp3. If a track is missing,
-// the same line is held on screen for the fallback duration so the flow never stalls.
+
+
+
 export const BRIEF_LINES=[
   {file:"brief_01.mp3",hold:5.2,text:"Meridian has the Helios core. We are going to take it before sunrise.",sub:"HANDLER · OPERATION DROP ZONE"},
   {file:"brief_02.mp3",hold:6.4,text:"You insert from a C-17 at the landing zone. Reverse out of the bay, follow the road north, and stay off the skyline.",sub:"HANDLER · INSERTION"},
@@ -12,7 +12,7 @@ export const BRIEF_LINES=[
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let activeBriefing=null;
 export function playBriefing({name="Raptor",onDone=()=>{},onSkip=onDone}={}){
-  // A repeated click must never layer a second handler transmission over the first.
+
   if(activeBriefing)return activeBriefing;
   const root=document.getElementById("briefingScreen"),vid=document.getElementById("briefVid"),
     text=document.getElementById("briefText"),sub=document.getElementById("briefSub"),
@@ -55,14 +55,14 @@ export function playBriefing({name="Raptor",onDone=()=>{},onSkip=onDone}={}){
         if(cancelled)return false;
         await wait(280);
         return true;
-      }catch(e){/* autoplay or decode failure: fall through to subtitle hold */}
+      }catch(e){}
     }
     await wait(line.hold*1000);
     return !cancelled;
   };
   (async()=>{
-    // The briefing video is optional. Never await its play() promise: a missing or
-    // not-yet-decodable source can leave it pending forever and stall the handler lines.
+
+
     try{vid.play()?.catch?.(()=>{})}catch(e){}
     for(let i=0;i<BRIEF_LINES.length;i++){const ok=await playLine(BRIEF_LINES[i],i);if(!ok)return}
     if(!cancelled){await wait(450);finish()}

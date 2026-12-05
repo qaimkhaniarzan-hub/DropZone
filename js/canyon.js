@@ -1,6 +1,6 @@
 import {tryLoad} from "./models.js";
-// Loads the hand-built Blender ravine. The heightfield already cuts the slot;
-// this mesh supplies the stratified walls, rim teeth and dark abyss visually.
+
+
 export async function loadCanyon(ctx,loader){
   const r=await tryLoad(loader,["./assets/models/world/ravine_canyon.glb"]);
   if(!r.gltf){console.warn("Canyon GLB missing:",r.tried);return null}
